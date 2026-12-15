@@ -70,7 +70,7 @@ ol {
 /* One line, always: on a narrow phone the letters shrink to fit it across. */
 .shrike__line {
   margin-top: 16px;
-  font-size: min(14px, (100vw - 40px) / 29.5);
+  font-size: min(14px, (100vw - 40px) / 30);
   white-space: nowrap;
 }
 

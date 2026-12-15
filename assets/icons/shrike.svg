@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Shrike/1's own mark: the amber slash from its name, in the same dots. -->
+  <rect width="32" height="32" rx="7" fill="#0b0c0b"/>
+  <path fill="#f0a63a" d="M19 4h4v4h-4zM19 9h4v4h-4zM14 14h4v4h-4zM9 19h4v4h-4zM9 24h4v4h-4z"/>
+</svg>

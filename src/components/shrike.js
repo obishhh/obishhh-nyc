@@ -96,7 +96,7 @@ export function shrike() {
     shrikeDisplay({ stage, onTurn: (degrees) => (bearing.textContent = `${String(Math.round(degrees) % 360).padStart(3, '0')}°`) }),
     h('header', { class: 'shrike__name' },
       h('h1', { class: 'shrike__title' }, 'Shrike', h('span', { class: 'shrike__slash' }, '/'), '1'),
-      h('p', { class: 'shrike__line' }, 'Autonomous advocacy for birds and their habitat.'),
+      h('p', { class: 'shrike__line' }, 'Autonomous advocacy for birds and their habitats.'),
     ),
     stage,
     h('section', { class: 'shrike__does' },
