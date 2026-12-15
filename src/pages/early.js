@@ -1,5 +1,6 @@
 // The first thing the home page runs: the cards are asked for the moment the page is read, and their pictures as soon
 // as they're back, so both are on their way while the rest of the page's code arrives.
+import './front.js';
 import { POKEDEX } from '../data/switches.js';
 import { WIDE } from '../lib/screens.js';
 import { askEarly } from '../lib/supabase.js';
