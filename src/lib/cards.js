@@ -1,4 +1,4 @@
-import { rpc } from './supabase.js';
+import { load } from './data.js';
 
 // Sealed cards arrive without their words. This stands in under the blur.
 const SEALED_FACE = {
@@ -11,12 +11,12 @@ const SEALED_FACE = {
 };
 
 // The deck box's published notes and Snapshots, newest first.
-export const loadDeck = () => rpc('deck');
+export const loadDeck = () => load('deck');
 
 // The Pokédex's published cards, in binder order.
-export const loadPokedex = () => rpc('pokedex');
+export const loadPokedex = () => load('pokedex');
 
 // A published card with no text has no article, so it just flips; nor does one with no address to open it at.
 export const loadBinder = async () =>
-  (await rpc('binder')).map((data) =>
+  (await load('binder')).map((data) =>
     data.sealed ? { ...SEALED_FACE, ...data } : { ...data, body: (data.slug && data.body?.trim()) || undefined });

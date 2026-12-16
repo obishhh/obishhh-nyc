@@ -1,0 +1,173 @@
+[
+  {
+    "id": "d8ffede4-c119-4f73-acde-be5831a65479",
+    "art": {
+      "alt": "Selfie of Owen in the winter, with gloves, a puffy jacket, and a beanie.",
+      "src": "/assets/uploads/8aa79aaf-f098-450f-aad6-c295dcb4be79.webp",
+      "look": "gameboy",
+      "zoom": "",
+      "baked": "/assets/uploads/looks/88e664d783cbc736872668d7.png",
+      "title": "Freezy selfie",
+      "author": "Owen Bishop",
+      "sealed": "/assets/uploads/sealed/14d2b9ab361ee20e844f649e.webp",
+      "source": "",
+      "license": "",
+      "position": "56% 55%",
+      "illustrator": "obishhh"
+    },
+    "dex": "Page. Click a card to read more.",
+    "body": "Hi, I’m obishhh. This is my website.\n\nIt’s basically a blog dressed up as Pokémon cards. Every card is a post, and it could be about anything. Quite likely Pokémon.\n\nMy shorter thoughts that don't equate to full articles are dropped into the Notes box.  And I'll be uploading photos of my favourite Pokémon cards that I pull to the Pokédex.  So check those two areas out.\n\nThe blurry cards just aren’t finished yet -- they’ll turn over when they are.  And there are binder tabs which match tags for the articles, so you can jump to specific categories (as I write more in).\n\nLastly, this site will absolutely be navigable via mobile.  I care too much about UI/UX to not know that the majority of y'all will be visiting me on your phone during a commute or some shit.  But life moves fast.  Go to a computer.  It'll be better on there.  Everything will be (other websites primarily).\n\nThanks for stopping by.",
+    "move": {
+      "cost": [
+        "plain",
+        "plain"
+      ],
+      "name": "New Website",
+      "text": "Not sure what I’ll be putting here, but it seemed fun to have.",
+      "score": 30
+    },
+    "slug": "about",
+    "type": "plain",
+    "stats": {
+      "filed": "General",
+      "weakness": "",
+      "resistance": ""
+    },
+    "title": "About",
+    "finish": "standard",
+    "flavor": "Click the \"Notes\" box in the top right for more random small thoughts.",
+    "number": "001/120",
+    "rarity": "rare",
+    "sealed": false,
+    "minutes": 1,
+    "firstPrint": true
+  },
+  {
+    "id": "77609ac0-3a81-4513-a521-64a60c28342e",
+    "art": {
+      "title": "",
+      "author": "",
+      "sealed": "/assets/uploads/sealed/8327462849b5de9fdc68952a.webp",
+      "source": "",
+      "license": ""
+    },
+    "type": "ember",
+    "finish": "holo",
+    "number": "012/120",
+    "rarity": "rare",
+    "sealed": true,
+    "firstPrint": true
+  },
+  {
+    "id": "fb158bcc-9d6d-4607-97ae-aec5a5e18818",
+    "art": {
+      "title": "",
+      "author": "",
+      "sealed": "/assets/uploads/sealed/59302532921e69121f60a57c.webp",
+      "source": "",
+      "license": ""
+    },
+    "type": "stone",
+    "finish": "reverse",
+    "number": "031/120",
+    "rarity": "uncommon",
+    "sealed": true,
+    "firstPrint": true
+  },
+  {
+    "id": "e447f682-3997-450c-83da-8f11ccfa75c0",
+    "art": {
+      "title": "",
+      "author": "",
+      "sealed": "/assets/uploads/sealed/c7eafcb1c1e74fcb72b9b5b6.webp",
+      "source": "",
+      "license": ""
+    },
+    "type": "spark",
+    "finish": "standard",
+    "number": "014/120",
+    "rarity": "common",
+    "sealed": true,
+    "firstPrint": true
+  },
+  {
+    "id": "7a35996c-9ac4-48e8-bab8-7d949d5deab0",
+    "art": {
+      "title": "",
+      "author": "",
+      "sealed": "/assets/uploads/sealed/e32538816f22ad3b93d250a2.webp",
+      "source": "",
+      "license": ""
+    },
+    "type": "ghost",
+    "finish": "holo",
+    "number": "007/120",
+    "rarity": "rare",
+    "sealed": true,
+    "firstPrint": true
+  },
+  {
+    "id": "064b88ae-9208-4f30-8e42-7b2270b94a5e",
+    "art": {
+      "title": "",
+      "author": "",
+      "sealed": "/assets/uploads/sealed/4e731e4ee7061212d057b864.webp",
+      "source": "",
+      "license": ""
+    },
+    "type": "wire",
+    "finish": "standard",
+    "number": "058/120",
+    "rarity": "common",
+    "sealed": true,
+    "firstPrint": true
+  },
+  {
+    "id": "13f5ced1-9535-453d-bb13-bb8d653b87af",
+    "art": {
+      "title": "",
+      "author": "",
+      "sealed": "/assets/uploads/sealed/ead37ae466f26936b361ceba.webp",
+      "source": "",
+      "license": ""
+    },
+    "type": "ink",
+    "finish": "reverse",
+    "number": "044/120",
+    "rarity": "uncommon",
+    "sealed": true,
+    "firstPrint": true
+  },
+  {
+    "id": "a3f36db1-ce11-40a2-8705-7790cc6877fe",
+    "art": {
+      "title": "",
+      "author": "",
+      "sealed": "/assets/uploads/sealed/a618405c467fff5d3f6c04dc.webp",
+      "source": "",
+      "license": ""
+    },
+    "type": "ink",
+    "finish": "standard",
+    "number": "101/120",
+    "rarity": "common",
+    "sealed": true,
+    "firstPrint": true
+  },
+  {
+    "id": "b70ce9a6-972f-4ab2-b890-b8d85867af47",
+    "art": {
+      "title": "",
+      "author": "",
+      "sealed": "/assets/uploads/sealed/d1352cf114c46754ebf71175.webp",
+      "source": "",
+      "license": ""
+    },
+    "type": "spark",
+    "finish": "standard",
+    "number": "088/120",
+    "rarity": "common",
+    "sealed": true,
+    "firstPrint": true
+  }
+]

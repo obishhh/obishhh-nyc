@@ -3,7 +3,7 @@
 import './front.js';
 import { POKEDEX } from '../data/switches.js';
 import { WIDE } from '../lib/screens.js';
-import { askEarly } from '../lib/supabase.js';
+import { askEarly } from '../lib/data.js';
 import { safeImage } from '../lib/urls.js';
 
 // Fetched the way the card will ask for it, so the card finds it ready: a photo drawn in its look here is read back

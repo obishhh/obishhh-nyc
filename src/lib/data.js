@@ -1,9 +1,9 @@
-export const SUPABASE_URL = 'https://sevwmqmzawqldbnoyeng.supabase.co';
-export const SUPABASE_KEY = 'sb_publishable_GYYPD8WhHH8K-CwCmSwtvA_AXjINfCp';
-
-// Always asked fresh: a kept copy could show an old binder, or one answered for another address and refused here.
+// The site's cards, kept as files in src/data/: binder.json, deck.json and pokedex.json. Each is the list as the site
+// shows it: only published cards, and a binder card still in the works as just its sealed picture and its art's credit.
+//
+// Always asked fresh: a kept copy could show an old binder.
 async function ask(name) {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { headers: { apikey: SUPABASE_KEY }, cache: 'no-store' });
+  const response = await fetch(`/src/data/${name}.json`, { cache: 'no-store' });
   if (!response.ok) throw new Error(`${name} failed with ${response.status}`);
   return response.json();
 }
@@ -18,7 +18,7 @@ export function askEarly(name) {
   return early.get(name) ?? null;
 }
 
-export function rpc(name) {
+export function load(name) {
   used.add(name);
   const answer = early.get(name);
   early.delete(name);

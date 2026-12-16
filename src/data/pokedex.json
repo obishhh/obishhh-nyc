@@ -1,0 +1,44 @@
+[
+  {
+    "id": "b810eedb-07d0-4768-9765-32b89c38ed54",
+    "dex": 94,
+    "set": "Black Crystal Blaze",
+    "name": "Gengar",
+    "note": "my first ever Gengar pull, and right before Halloween.",
+    "photo": {
+      "src": "/assets/uploads/pokedex/fd300100-ddf4-4e73-b3da-f0b5d2a3b780.webp",
+      "turn": "-1",
+      "zoom": "1.55",
+      "position": "51% 59%"
+    },
+    "number": "078/129"
+  },
+  {
+    "id": "a4e5990c-1d81-4911-94a4-112a96c29523",
+    "dex": 44,
+    "set": "Black Crystal Blaze",
+    "name": "Gloom",
+    "note": "Such a gorgeous card.  And Oddish is probably my fav., so Gloom is definitely up there.",
+    "photo": {
+      "src": "/assets/uploads/pokedex/b950ea89-ad6a-4f60-bb0d-9c4cc1b50bcc.webp",
+      "turn": "-0.5",
+      "zoom": "1.45",
+      "position": "44% 69%"
+    },
+    "number": "130/129"
+  },
+  {
+    "id": "ed74def0-1e19-4b5a-b0fd-196c9640014b",
+    "dex": 213,
+    "set": "Mega Symphonia",
+    "name": "Shuckle",
+    "note": "The artwork on this... and also Shuckle is such an icon.",
+    "photo": {
+      "src": "/assets/uploads/pokedex/24af13ae-51ec-4018-ad97-dec6e76eb4c6.webp",
+      "turn": "1",
+      "zoom": "1.4",
+      "position": "40% 64%"
+    },
+    "number": "064/063"
+  }
+]

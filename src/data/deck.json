@@ -1,0 +1,114 @@
+[
+  {
+    "at": "2026-10-31T14:59:36.247484+00:00",
+    "id": "a1b47802-dae1-4d07-add9-a50cc9f0c5cf",
+    "date": "2026-10-31",
+    "kind": "note",
+    "link": "",
+    "rule": "",
+    "text": "a guy w/ a pitbull and another dog passing.  pitbull started locking in so owner said:\n\n\"he's not aggressive, he's just awkward. i'm sorry.\"",
+    "type": "plain",
+    "photo": {
+      "alt": "",
+      "src": "",
+      "look": "",
+      "zoom": "",
+      "baked": "",
+      "second": {
+        "src": "",
+        "zoom": "",
+        "baked": "",
+        "position": ""
+      },
+      "position": ""
+    },
+    "place": "",
+    "title": "",
+    "design": "painted",
+    "number": "010/100"
+  },
+  {
+    "at": "2026-10-31T00:46:08.526101+00:00",
+    "id": "e9db6d72-a49f-499f-a313-c8d471cc5dae",
+    "date": "2026-10-30",
+    "kind": "snapshot",
+    "link": "",
+    "rule": "Everyone loves some commons & uniques.",
+    "text": "Bifrost Games on Fri.  Chatted w/ Ken and said he liked Pitch Black, so my first ETB!\n\nAlso bought two Mega Evolutions packs & a tin, let Ken open one, and he got a Ninetails (one of his fav.).",
+    "type": "plain",
+    "photo": {
+      "alt": "An Mega Evolution Pitch Black ETB",
+      "src": "/assets/uploads/deck/db1036bc-15aa-46ab-90cf-199226de0f3f.jpeg",
+      "look": "watercolour",
+      "zoom": "",
+      "baked": "/assets/uploads/looks/3f72c28bbac2933cf5575a85.webp",
+      "second": {
+        "src": "",
+        "zoom": "",
+        "baked": "",
+        "position": ""
+      },
+      "position": ""
+    },
+    "place": "Bifrost Games",
+    "title": "Pitch Black ETB",
+    "design": "painted",
+    "number": "004/100"
+  },
+  {
+    "at": "2026-10-30T16:48:00+00:00",
+    "id": "b1a95b7c-6ac3-439f-a9e4-6a14d9050c1e",
+    "date": "2026-10-30",
+    "kind": "note",
+    "link": "",
+    "rule": "",
+    "text": "They say \"what's your favourite Pokémon?\" Too hard to choose...\n\nBut then I feel like I betrayed Oddish not saying him.  So ig Oddish.",
+    "type": "stone",
+    "photo": {
+      "alt": "",
+      "src": "",
+      "look": "",
+      "zoom": "",
+      "baked": "",
+      "second": {
+        "src": "",
+        "zoom": "",
+        "baked": "",
+        "position": ""
+      },
+      "position": ""
+    },
+    "place": "",
+    "title": "",
+    "design": "classic",
+    "number": "002/100"
+  },
+  {
+    "at": "2026-10-31T03:23:00+00:00",
+    "id": "92fe0e25-ddcd-49d5-a9bc-70a3dcf3c1eb",
+    "date": "2026-10-30",
+    "kind": "note",
+    "link": "",
+    "rule": "",
+    "text": "pulled my very first Gengar tooday.\n\nbig day.",
+    "type": "ghost",
+    "photo": {
+      "alt": "",
+      "src": "",
+      "look": "",
+      "zoom": "",
+      "baked": "",
+      "second": {
+        "src": "",
+        "zoom": "",
+        "baked": "",
+        "position": ""
+      },
+      "position": ""
+    },
+    "place": "",
+    "title": "",
+    "design": "painted",
+    "number": "001/100"
+  }
+]
