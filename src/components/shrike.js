@@ -11,10 +11,10 @@ const DOES = [
     acts: 'Fights bad logging',
     lead: 'Every new logging plan gets checked before the first tree falls.',
     rows: [
-      ['Input', 'State maps of proposed logging, and federal maps of protected bird habitat.'],
-      ['Analysis', 'Lays one over the other. If a plan cuts into habitat, it measures how much.'],
-      ['Action', 'Puts a comment on the record. The state answers in writing.'],
-      ['Then', 'Keeps watching. It compares satellite images every season, and asks about trees cut outside the lines.'],
+      ['Input', 'Proposed logging, and protected bird habitat.'],
+      ['Analysis', 'Lays one map over the other and measures the overlap.'],
+      ['Action', 'Files a public comment. The state answers in writing.'],
+      ['Then', 'Checks satellite images every season for trees cut outside the lines.'],
     ],
   },
   {
@@ -22,9 +22,9 @@ const DOES = [
     acts: 'Reports dark ships',
     lead: 'Some ships don’t say where they are. Satellites see them anyway.',
     rows: [
-      ['Input', 'Satellite radar, which sees through cloud and dark, and the positions ships broadcast.'],
-      ['Analysis', 'Looks for ships on radar that match no broadcast, and dark streaks that could be oil. Rules out buoys and harbours.'],
-      ['Action', 'Reports anything near seabird waters to the marine sanctuary. It says “unidentified”, never “guilty”.'],
+      ['Input', 'Satellite radar, and the positions ships broadcast.'],
+      ['Analysis', 'Finds ships that match no broadcast, and possible oil slicks.'],
+      ['Action', 'Reports them to the marine sanctuary.'],
     ],
   },
   {
@@ -32,9 +32,9 @@ const DOES = [
     acts: 'Calls lights out',
     lead: 'Millions of birds migrate in the dark. Weather radar can see them go.',
     rows: [
-      ['Input', 'Raw weather radar scans, all night, all migration season.'],
-      ['Analysis', 'Tells birds from rain, then works out how many are up, how high, and which way they’re headed.'],
-      ['Action', 'On the biggest nights, asks bright buildings to go dark and forecasters to spread the word.'],
+      ['Input', 'Raw weather radar, every night of migration season.'],
+      ['Analysis', 'Tells birds from rain. Counts how many, how high, which way.'],
+      ['Action', 'On big nights, asks buildings to go dark and forecasters to spread the word.'],
     ],
   },
   {
@@ -42,9 +42,9 @@ const DOES = [
     acts: 'Tips off reporters',
     lead: 'Before a rule comes out, lobbyists can meet the White House about it. Shrike reads the guest list.',
     rows: [
-      ['Input', 'The public log of meetings on rules under review.'],
-      ['Analysis', 'Picks out the rules that touch birds, then checks who asked for the meeting and who they work for.'],
-      ['Action', 'Tips off reporters: the rule, the date, and who was in the room.'],
+      ['Input', 'The public log of White House meetings.'],
+      ['Analysis', 'Finds the ones about birds, and who asked for them.'],
+      ['Action', 'Tips off reporters: the rule, the date, who was there.'],
     ],
   },
   {
@@ -53,9 +53,9 @@ const DOES = [
     lead: 'A year of violations and no penalty? Shrike wants to know why.',
     rows: [
       ['Input', 'EPA’s compliance file, every week.'],
-      ['Analysis', 'Finds serious violators with at least four bad quarters in the last three years, and no formal action in five.'],
-      ['Action', 'Asks the regulator what it plans to do, and tips off reporters.'],
-      ['Then', 'No answer in 30 days? It files a public records request.'],
+      ['Analysis', 'Finds serious, long-running violations with no formal action.'],
+      ['Action', 'Asks the regulator why.'],
+      ['Then', 'Silence for 14 days? It tips off reporters. For 30? It requests the records.'],
     ],
   },
   {
@@ -64,9 +64,9 @@ const DOES = [
     lead: 'When a bird is about to lose its protection, anyone can demand a hearing. So Shrike does.',
     rows: [
       ['Input', 'The Federal Register, every day.'],
-      ['Analysis', 'Spots plans to drop or weaken a bird’s protection, or shrink its habitat. Then it checks the clock: there are 45 days to ask.'],
-      ['Action', 'Requests a public hearing. Asked in time, the agency has to hold one.'],
-      ['Also', 'Comments on state pesticide and wildlife rules, and writes to local officials when habitat is on the agenda.'],
+      ['Analysis', 'Spots plans to weaken a bird’s protection or shrink its habitat.'],
+      ['Action', 'Requests a public hearing. Asked in time, they have to hold one.'],
+      ['Also', 'Comments on state wildlife rules, and writes to local officials.'],
     ],
   },
 ];
