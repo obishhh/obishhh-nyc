@@ -166,8 +166,8 @@ const SCENES = {
       if (near) {
         view.line([dark, colony], { strong: near, amber: true });
         view.cell(colony, 2, { strong: near });
-        view.label(colony[0] + 0.02, colony[1] - 0.075, 'ANCHOR BAY', { strong: near });
-        view.label(colony[0] + 0.02, colony[1] - 0.04, 'SEABIRD COLONY', { strong: near });
+        view.label(colony[0] + 0.02, colony[1] - 0.105, 'ANCHOR BAY', { strong: near });
+        view.label(colony[0] + 0.02, colony[1] - 0.068, 'SEABIRD COLONY', { strong: near });
         view.label(dark[0] + 0.035, dark[1] + 0.02, '5 KM', { strong: near, amber: true });
       }
     },
