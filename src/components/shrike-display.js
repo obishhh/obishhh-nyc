@@ -3,14 +3,13 @@ import { PERCH, REACH, footing, look, pose, seen, view } from '../lib/shrike-bir
 import { ABOVE, SPREAD, blades, caught, foothold, leaves, limb } from '../lib/shrike-perch.js';
 
 // The bird's screen: a grid of letters filling whatever holds it, with a shrike on a thorny branch drawn in them where
-// the stage is. It comes up as noise, prints the picture a line at a time, and the moment that's done the bird comes alive:
-// it looks about, hops round, shuffles along, and leans out to peer at something, several of those at once and none of
-// them on the beat. The branch keeps still.
+// the stage is. It comes up as static, its letters find their way to their places in the picture, and the moment
+// they're all there the bird comes alive: it looks about, hops round, shuffles along, and leans out to peer at
+// something, several of those at once and none of them on the beat. The branch keeps still.
 
 const DEG = Math.PI / 180;
-// Frames a second: the noise and the printing at the pace of an old screen, the bird as smoothly as most screens go,
-// since a hop is over in a fifth of a second.
-const RATE = { printing: 30, alive: 60 };
+// Frames a second: as smoothly as most screens go, since a hop is over in a fifth of a second.
+const RATE = 60;
 // The size of the letters, and so of the grid, in pixels: the stage is this many of them high, so the bird keeps its
 // detail in a small one.
 const SIZE = { high: 62, least: 6.5, most: 12 };
@@ -30,8 +29,8 @@ const STRENGTH = [0.42, 0.58, 0.72, 0.86, 1, 1];
 const BONE = '232, 226, 210';
 
 // When things happen, in seconds from the start.
-const NOISE_FOR = 0.4;
-const PRINT_FOR = 1.5;
+const NOISE_FOR = 0.35;
+const GATHER_FOR = 1.7;
 const HOLD_FOR = 0.1;
 
 // Which way the bird faces: degrees round from side on and facing right, towards the viewer. It sits across the
@@ -58,7 +57,8 @@ function swing(spring, seconds) {
   }
 }
 
-export function shrikeDisplay({ stage }) {
+// `covered` says whether there's something over it: it holds still till there isn't.
+export function shrikeDisplay({ stage, covered }) {
   const canvas = h('canvas', { class: 'shrike__display', 'aria-hidden': 'true' });
   const pen = canvas.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -82,6 +82,9 @@ export function shrikeDisplay({ stage }) {
   let woodStrength = new Uint8Array(0);
   let woodDepth = new Float32Array(0);
   let dust = [];
+  // The letters on their way into the picture, and the static left over, till it's all there.
+  let motes = null;
+  let spare = [];
 
   const grade = (light) => 1 + Math.min(Math.floor(light * STRENGTH.length), STRENGTH.length - 1);
   const pick = (set, light) => set.charCodeAt(Math.min(Math.floor(light * set.length), set.length - 1));
@@ -171,6 +174,7 @@ export function shrikeDisplay({ stage }) {
     woodLetters = letters.slice();
     woodStrength = strength.slice();
     woodDepth = depth.slice();
+    motes = null;
 
     // A little dust on the wind, so the dark isn't dead.
     dust = Array.from({ length: Math.round(cols * rows * 0.004) }, () => ({
@@ -424,17 +428,51 @@ export function shrikeDisplay({ stage }) {
     }
   }
 
-  // Before the picture's printed: noise below the line being printed, and the line itself lit up.
-  function unprinted(line) {
-    for (let row = Math.max(line, 0); row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const at = row * cols + col;
-        if (row === line) {
-          if (strength[at]) strength[at] = STRENGTH.length;
-          else if (Math.random() < 0.5) { letters[at] = pick(NOISE, Math.random()); strength[at] = 2; }
-        } else if (Math.random() < 0.3) { letters[at] = pick(NOISE, Math.random()); strength[at] = Math.random() < 0.85 ? 1 : 2; }
-        else strength[at] = 0;
-      }
+  // Takes the picture that's there apart: each of its letters starts somewhere else, as static, with a way back.
+  function scatter() {
+    const anywhere = () => ({ col: Math.random() * cols, row: Math.random() * rows });
+    motes = [];
+    strength.forEach((strong, at) => {
+      if (!strong) return;
+      const to = { col: at % cols, row: Math.floor(at / cols) };
+      // From anywhere in the frame, but nearer more often than not, so they don't all have to cross it.
+      const far = (from) => Math.hypot((from.col - to.col) * cellW, (from.row - to.row) * cellH);
+      const from = [anywhere(), anywhere(), anywhere()].sort((a, b) => far(a) - far(b))[0];
+      const takes = between(0.4, 0.65);
+      motes.push({ at, from, to, strong, letter: letters[at], leaves: between(0, 1 - takes), takes, bend: between(-0.3, 0.3) });
+    });
+    // Enough more that the whole frame's alive with it at first. It goes out as the rest settles.
+    spare = Array.from({ length: Math.round(cols * rows * 0.16) }, () => ({ ...anywhere(), until: between(0.05, 0.75) }));
+  }
+
+  const flicker = () => pick(NOISE, Math.random());
+
+  // The static settling into the picture, `part` of the way from 0 to 1.
+  function gather(part) {
+    strength.fill(0);
+    const put = (col, row, letter, strong) => {
+      if (col < 0 || col >= cols || row < 0 || row >= rows) return;
+      const at = Math.floor(row) * cols + Math.floor(col);
+      letters[at] = letter;
+      strength[at] = strong;
+    };
+    for (const each of spare) if (part < each.until && Math.random() < 0.75) put(each.col, each.row, flicker(), 1);
+    for (const { from, to, leaves, takes, bend } of motes) {
+      const gone = clamp((part - leaves) / takes, 0, 1);
+      if (gone === 1 || (!gone && Math.random() < 0.25)) continue;
+      // Slow to leave, quick across and gently in, on a bit of a curve.
+      const way = gone < 0.5 ? 4 * gone ** 3 : 1 - (2 - 2 * gone) ** 3 / 2;
+      const aside = bend * Math.sin(Math.PI * way);
+      const across = to.col - from.col;
+      const down = to.row - from.row;
+      put(from.col + across * way - (down * aside * cellH) / cellW, from.row + down * way + (across * aside * cellW) / cellH, flicker(), gone > 0.5 ? 3 : 2);
+    }
+    // The ones that are home, over the rest: lit up as they land.
+    for (const { at, strong, letter, leaves, takes } of motes) {
+      const since = part - leaves - takes;
+      if (since < 0) continue;
+      letters[at] = letter;
+      strength[at] = since < 0.04 ? STRENGTH.length : strong;
     }
   }
 
@@ -456,32 +494,47 @@ export function shrikeDisplay({ stage }) {
     if (!cols) return;
     const since = clamp(time - drawn, 0, 0.06);
     drawn = time;
-    const alive = Math.max(time - NOISE_FOR - PRINT_FOR - HOLD_FOR, 0);
+    const gathered = (time - NOISE_FOR) / GATHER_FOR;
+    if (gathered < 1 && motes) {
+      gather(gathered);
+      paint();
+      return;
+    }
+    const alive = Math.max(time - NOISE_FOR - GATHER_FOR - HOLD_FOR, 0);
     letters.set(woodLetters);
     strength.set(woodStrength);
     depth.set(woodDepth);
     if (alive > 0) behave(alive);
     drawBird(alive);
     drawDust(alive > 0 ? since * 30 : 0);
-    const printed = (time - NOISE_FOR) / PRINT_FOR;
-    if (printed < 1) unprinted(Math.floor(printed * rows));
+    if (gathered < 1) {
+      scatter();
+      gather(gathered);
+    } else motes = null;
     paint();
   }
 
   let started = 0;
   let last = -Infinity;
+  let held = 0;
   function tick(now) {
     requestAnimationFrame(tick);
     if (still.matches) return;
-    const rate = started && now - started >= (NOISE_FOR + PRINT_FOR) * 1000 ? RATE.alive : RATE.printing;
-    if (now - last < 1000 / rate - 2) return;
+    if (covered()) {
+      held ||= now;
+      return;
+    }
+    if (now - last < 1000 / RATE - 2) return;
     last = now;
     started ||= now;
+    // It carries on from where it was.
+    if (held) started += now - held;
+    held = 0;
     frame((now - started) / 1000);
   }
 
-  // Someone who's asked for less motion gets the picture printed and sitting still.
-  const settle = () => still.matches && frame(NOISE_FOR + PRINT_FOR);
+  // Someone who's asked for less motion gets the picture all there and sitting still.
+  const settle = () => still.matches && frame(NOISE_FOR + GATHER_FOR);
 
   new ResizeObserver(() => {
     measure();

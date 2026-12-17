@@ -14,6 +14,8 @@ const BLOCK = '█';
 const BONE = '232, 226, 210';
 const AMBER = '240, 166, 58';
 const NIGHT = '11, 12, 11';
+// A square that isn't lit, solid enough to tell from the picture under it.
+const UNLIT = '92, 89, 82';
 
 const clamp = (value, low = 0, high = 1) => Math.min(Math.max(value, low), high);
 // How far through a stretch of seconds it is, from 0 to 1.
@@ -40,7 +42,7 @@ async function picture(file) {
   const image = new Image();
   image.src = `/assets/shrike/${file}`;
   await image.decode();
-  return image;
+  return createImageBitmap(image); // unpacked now, rather than the first time it's drawn
 }
 
 // A map of yes and no, one digit a point, as a picture to lay over another: all of it, or only round its edge.
@@ -85,6 +87,31 @@ function stamp(image, across) {
   const dots = pen.getImageData(0, 0, across, across);
   for (let at = 3; at < dots.data.length; at += 4) dots.data[at] = dots.data[at] > 90 ? 255 : 0;
   pen.putImageData(dots, 0, 0);
+  return canvas;
+}
+
+// Gets a scene's pictures in and worked out, once, so it's there the moment it's shown.
+const prepared = new Map();
+export function prepare(name) {
+  if (!prepared.has(name)) {
+    const { files, ready } = SCENES[name];
+    const made = Promise.all([Promise.all(files.map(load)), document.fonts.load(`500 10px ${FONT}`)]).then(([all]) => ready(all));
+    made.catch(() => prepared.delete(name)); // so it's tried again next time
+    prepared.set(name, made);
+  }
+  return prepared.get(name);
+}
+
+// Only those of a picture's squares that are light in a stencil, on black.
+function inside(scanned, { image, cut }, across) {
+  const canvas = h('canvas', { width: across, height: across });
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  pen.drawImage(image, ...cut, 0, 0, across, across);
+  const dots = pen.getImageData(0, 0, across, across);
+  for (let at = 0; at < dots.data.length; at += 4) dots.data.set([11, 12, 11, dots.data[at] > 127 ? 255 : 0], at);
+  pen.putImageData(dots, 0, 0);
+  pen.globalCompositeOperation = 'source-atop';
+  pen.drawImage(scanned, 0, 0);
   return canvas;
 }
 
@@ -159,7 +186,8 @@ const SCENES = {
         const wide = 0.23;
         view.cell(spot, 2, { strong: strong * (silent ? 0.7 + 0.3 * Math.cos(seconds * 5) : 1), amber: silent });
         view.brackets([spot[0] - 0.024, spot[1] - 0.024, 0.048, 0.048], { strong, amber: silent });
-        view.line([[spot[0] - 0.024, spot[1] + 0.024], [left + wide, top]], { strong: 0.4 * strong, amber: silent });
+        // From the corner of one to the corner of the other: the near one, whichever side of the close-up the ship is.
+        view.line([view.corner(spot[0] - 0.024, spot[1] + (at ? 0.024 : -0.024)), view.corner(left + wide, top)], { strong: 0.4 * strong, amber: silent });
         view.picture(ships, { strong: seen, cut: [at * 200 + 50, 50, 100, 100], at: [left, top, wide, wide], sharp: true });
         view.brackets([left, top, wide, wide], { strong, amber: silent });
         if (sorted) view.label(left, top + wide + 0.015, at ? 'BROADCASTING' : 'NO BROADCAST', { strong: sorted * strong, amber: silent });
@@ -183,48 +211,78 @@ const SCENES = {
     ]),
   },
 
-  // Weather radar through one evening, from before dark to after midnight.
+  // Weather radar through one evening: a storm, then something else all round it, which of them is birds, and how many.
   Skies: {
-    files: ['night.webp', 'night.json'],
-    lasts: 17,
-    label: 'Weather radar on an October night. Almost nothing at sunset, then migrating birds fill the sky.',
-    credit: 'Real scans from one radar, October 2026. NOAA.',
-    ready: ([strip, { frames, coast }]) => ({ strip, frames, coast }),
-    at: (frames, seconds) => through(seconds, 2.6, 14) * (frames.length - 1),
-    draw(view, { strip, frames, coast }, seconds) {
-      const point = this.at(frames, seconds);
+    files: ['night.webp', 'night-rain.webp', 'night-near.webp', 'night.json'],
+    lasts: 22.5,
+    label: 'Weather radar on a September evening. One rainstorm before sunset, then the whole sky fills. Up close the storm’s echoes all match and the rest don’t, because the rest is birds: 385 over each square kilometer, flying south.',
+    credit: 'Real scans from one radar in the Midwest, September 2026. NOAA.',
+    ready: ([strip, rain, near, night]) => ({ strip, rain, near, night }),
+    // The evening runs till the birds are up, waits while they're told from the rain, and runs on.
+    at: ({ frames, sorted }, seconds) => sorted * through(seconds, 4, 8) + (frames.length - 1 - sorted) * through(seconds, 16.6, 19.6),
+    draw(view, { strip, rain, near, night }, seconds) {
+      const { frames, sorted } = night;
+      const point = this.at(night, seconds);
       const now = Math.floor(point);
       const next = Math.min(now + 1, frames.length - 1);
-      const birds = frames[now].birds + (frames[next].birds - frames[now].birds) * (point - now);
-      const big = through(birds, BIG_NIGHT, BIG_NIGHT + 12);
-      // The radar's own picture until the birds are up, then scanned.
-      const scanned = through(seconds, 8.4, 9.6);
-      const wide = 0.84;
+      const scanned = through(seconds, 8.2, 9.4);
+      const told = through(seconds, 13.2, 14);
+      const counted = through(seconds, 16.4, 17);
+      const wide = 0.9;
       const at = view.snap([(1 - wide) / 2, 0, wide, wide]);
-      const cut = (frame) => [0, frame * 400, 400, 400];
+      const on = ([x, y]) => [at[0] + x * at[2], at[1] + y * at[3]];
+      const cut = (frame, size = 400) => [0, frame * size, size, size];
       view.picture(strip, { cut: cut(now), at, round: true });
       view.picture(strip, { cut: cut(next), at, strong: point - now, round: true });
-      view.scan(`night${now}`, strip, scanned, { cut: cut(now), at, round: true, range: [0, 225], dark: 1.3, tint: big });
-      for (const each of coast) view.line(each.map(([x, y]) => [at[0] + x * at[2], y * at[3]]), { strong: 0.9, edged: true });
-      // The count so far, a bar for each scan, and the line that makes it a big night.
-      const gap = 0.94 / frames.length;
-      const tall = (count) => (count / 115) * 0.12;
-      frames.forEach((each, index) => {
-        if (index > point) return;
-        view.bar([0.03 + index * gap, 1 - tall(each.birds), gap * 0.75, tall(each.birds)], { strong: 0.9, amber: each.birds >= BIG_NIGHT });
+      view.scan(`night${now}`, strip, scanned, { cut: cut(now), at, round: true, range: [10, 165], dark: 1.1, tint: told, but: { image: rain, cut: cut(now, 200) } });
+
+      // To begin with: where the radar is, and what's on it already.
+      const named = through(seconds, 0.5, 1) * (1 - through(seconds, 3.6, 4));
+      if (named) {
+        view.cell(on([0.5, 0.5]), 2, { strong: named });
+        view.label(at[0] + 0.5 * at[2] + 0.02, at[1] + 0.5 * at[3] - 0.015, 'RADAR', { strong: named });
+        const storm = [...on([0.27, 0.015]), 0.5 * at[2], 0.265 * at[3]];
+        view.brackets(storm, { strong: named });
+        view.label(storm[0], storm[1] + storm[3] + 0.015, 'RAIN', { strong: named });
+      }
+
+      // The two of them up close: how alike each one's echoes are.
+      const away = 1 - through(seconds, 16, 16.5);
+      [['rain', 0, 0.73, 9.6, 'RAIN: ALL ALIKE'], ['birds', 1, 0.04, 12.4, 'BIRDS: ALL DIFFERENT']].forEach(([which, order, left, from, words]) => {
+        const strong = through(seconds, from, from + 0.5) * away;
+        if (!strong) return;
+        const amber = which === 'birds';
+        const [x, y, across] = night.near[which];
+        const part = [...on([x, y]), across * at[2], across * at[3]];
+        const top = 0.71;
+        const size = 0.23;
+        view.brackets(part, { strong, amber });
+        // From the corner nearest it, to the near-side corner of the close-up.
+        view.line([view.corner(part[0] + (amber ? 0 : part[2]), part[1] + part[3]), view.corner(left + (amber ? 0 : size), top)], { strong: 0.6 * strong, amber, edged: true });
+        view.picture(near, { strong, cut: [order * 24, 0, 24, 24], at: [left, top, size, size], sharp: true });
+        view.brackets([left, top, size, size], { strong, amber });
+        view.label(left, top + size + 0.015, words, { strong, amber });
       });
-      view.gaps([0, at[3], 1, 1 - at[3]]);
-      view.line([[0.03, 1 - tall(BIG_NIGHT)], [0.97, 1 - tall(BIG_NIGHT)]], { strong: 0.4 });
-      view.label(0.03, 1 - tall(BIG_NIGHT) - 0.035, 'BIG NIGHT', { strong: 0.6 });
+
+      const scan = Math.round(point);
+      view.label(0.03, 0.035, clock(frames[scan].at));
+      view.label(0.03, 0.075, scan < SUNSET ? 'STILL LIGHT' : 'AFTER SUNSET', { strong: 0.7 });
+      if (counted) {
+        const birds = Math.round(frames[now].birds + (frames[next].birds - frames[now].birds) * (point - now));
+        view.label(0.03, 0.9, `■ ${birds} BIRDS`, { strong: counted, amber: true });
+        view.label(0.03, 0.94, '  OVER EACH SQUARE KILOMETER', { strong: counted, amber: true });
+        view.label(1, 0.94, '■ RAIN', { strong: counted });
+      }
     },
-    says(seconds, { frames }) {
-      if (seconds < 2.6) return 'Weather radar, just before sunset.';
-      if (seconds >= 14.4) return 'On big nights, Shrike asks buildings to go dark.';
-      const { at, birds } = frames[Math.round(this.at(frames, seconds))];
-      const clock = new Date(at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).toLowerCase();
-      const count = `${clock}. ${birds} ${birds === 1 ? 'bird' : 'birds'} over each square kilometre.`;
-      return birds >= BIG_NIGHT ? `${count} A big night: lights out.` : count;
-    },
+    says: (seconds) => said(seconds, [
+      [0, 'The view from a weather radar, before sunset. That patch is rain.'],
+      [4, 'Then it gets dark, and something fills the whole sky.'],
+      [8, 'More rain? Shrike looks closer.'],
+      [9.8, 'Raindrops all look alike to radar.'],
+      [12.6, 'These don’t match at all. They’re birds, setting off south.'],
+      [16.6, 'It counts them, all evening.'],
+      [19.8, 'It’s a big night, so Shrike asks buildings to go dark.'],
+    ]),
   },
 
   // The sign-in sheet for one meeting.
@@ -329,8 +387,9 @@ const SCENES = {
   },
 };
 
-// Birds over each square kilometre that make it one of that radar's ten biggest autumn nights in a hundred.
-const BIG_NIGHT = 58;
+// The scan the sun sets before, in the evening above, and the time of one where that radar is.
+const SUNSET = 4;
+const clock = (at) => new Date(at).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
 const PROPOSAL = [
   [['…we propose to revise the species’', 0.8]],
   [['designated critical habitat by ', 0.8], ['newly', 0.8, 2]],
@@ -351,10 +410,13 @@ export function shrikeScene({ onPlay } = {}) {
   let ready = null;
   let began = 0;
   let drawn = 0;
+  // How far into the scene what's up is.
+  let painted = 0;
   let frame = 0;
   // Counts up each time a scene is asked for or put away, so one that loads late knows it's not wanted.
   let asked = 0;
   let side = 1;
+  let fitted = {};
   // The squares pictures are scanned into: how big each is, how many across, and the gap between.
   let cell = 3;
   let cells = 1;
@@ -397,7 +459,7 @@ export function shrikeScene({ onPlay } = {}) {
       if (down > 0 && down < 1) this.line([[0, down], [1, down]], { strong: 0.9, amber: true });
     },
     // A picture turned into squares, as far down as `upTo`.
-    scan(name, image, upTo, { cut = [0, 0, image.width, image.height], at = [0, 0, 1, 1], round = false, range, dark = 1.15, tint = 0 } = {}) {
+    scan(name, image, upTo, { cut = [0, 0, image.width, image.height], at = [0, 0, 1, 1], round = false, range, dark = 1.15, tint = 0, but } = {}) {
       if (upTo <= 0) return;
       const across = Math.round(at[2] * cells);
       if (!scans.has(name)) scans.set(name, squares(image, cut, across, range, dark));
@@ -416,6 +478,14 @@ export function shrikeScene({ onPlay } = {}) {
         pen.fillStyle = ink(tint, true);
         pen.fillRect(at[0] * side, at[1] * side, at[2] * side, at[3] * side * down);
         pen.globalCompositeOperation = 'source-over';
+        // All `but` what's in this stencil, which keeps its own colour.
+        if (but) {
+          const kept = `${name} but`;
+          if (!scans.has(kept)) scans.set(kept, inside(scans.get(name), but, across));
+          pen.globalAlpha = tint;
+          pen.drawImage(scans.get(kept), 0, 0, across, rows, ...blurless(at[0], at[1], at[2], at[3] * down));
+          pen.globalAlpha = 1;
+        }
       }
       this.gaps([at[0], at[1], at[2], at[3] * down]);
       pen.restore();
@@ -444,11 +514,6 @@ export function shrikeScene({ onPlay } = {}) {
       pen.fillStyle = ink(strong, amber);
       pen.fillRect(from(x), from(y), size * cell, size * cell);
     },
-    bar(part, { strong = 1, amber = false } = {}) {
-      const [left, top, wide, high] = this.snap(part);
-      pen.fillStyle = ink(strong, amber);
-      pen.fillRect(left * side, Math.min(top, 1 - 1 / cells) * side, wide * side, Math.max(high, 1 / cells) * side);
-    },
     // A block of squares round a spot, four across, some of them lit.
     tally([x, y], count, lit, strong) {
       const each = side < 480 ? 4 : 6;
@@ -456,15 +521,14 @@ export function shrikeScene({ onPlay } = {}) {
       const high = each * Math.ceil(count / 4) - 1;
       const left = Math.round(x * side - wide / 2);
       const top = Math.round(y * side - high / 2);
-      pen.fillStyle = `rgba(${NIGHT}, ${0.85 * strong})`;
-      pen.fillRect(left - 5, top - 5, wide + 10, high + 10);
       for (let at = 0; at < count; at++) {
-        const on = lit(at);
-        pen.fillStyle = ink(on ? 1 : 0.22 * strong, on);
+        pen.fillStyle = lit(at) ? ink(1, true) : `rgba(${UNLIT}, ${strong})`;
         pen.fillRect(left + (at % 4) * each, top + Math.floor(at / 4) * each, each - 1, each - 1);
       }
       this.brackets([(left - 5) / side, (top - 5) / side, (wide + 10) / side, (high + 10) / side], { strong: 0.6 * strong, along: 4 });
     },
+    // Where a corner of those below is drawn.
+    corner: (x, y) => [x, y].map((each) => (Math.round(each * side) + 0.5) / side),
     // Corners only, like the Specs button's.
     brackets([left, top, wide, high], { strong = 1, amber = false, along = 7 } = {}) {
       const [x, y, toX, toY] = [left, top, left + wide, top + high].map((each) => Math.round(each * side) + 0.5);
@@ -545,7 +609,9 @@ export function shrikeScene({ onPlay } = {}) {
   function measure() {
     const scale = Math.min(devicePixelRatio || 1, 2);
     const room = figure.getBoundingClientRect().width;
-    if (!room) return;
+    // Setting a canvas's size wipes it, so only when it's changed.
+    if (!room || (room === fitted.room && scale === fitted.scale)) return;
+    fitted = { room, scale };
     cell = room < 480 ? 2 : 3;
     cells = Math.floor(room / cell);
     side = cells * cell;
@@ -557,6 +623,7 @@ export function shrikeScene({ onPlay } = {}) {
   }
 
   function paint(seconds) {
+    painted = seconds;
     pen.clearRect(0, 0, side, side);
     scene.draw(view, ready, seconds);
     const words = scene.says(seconds, ready);
@@ -588,6 +655,7 @@ export function shrikeScene({ onPlay } = {}) {
     frame = 0;
   }
 
+  // Done once its first picture is up.
   async function show(name) {
     stop();
     const mine = asked;
@@ -598,27 +666,30 @@ export function shrikeScene({ onPlay } = {}) {
     credit.textContent = next.credit;
     says.textContent = '';
     pen.clearRect(0, 0, side, side);
-    let files;
+    let made;
     try {
-      [files] = await Promise.all([Promise.all(next.files.map(load)), document.fonts.load(`500 10px ${FONT}`)]);
+      made = await prepare(name);
     } catch {
       if (asked === mine) says.textContent = 'The picture didn’t load.';
       return;
     }
     // Another card was opened, or it was closed, while that was coming.
     if (asked !== mine || !canvas.offsetWidth) return;
-    ready = next.ready(files);
+    ready = made;
     measure();
     began = performance.now();
     // With motion turned down it goes straight to the end.
     if (still.matches) finish();
-    else frame = requestAnimationFrame(tick);
+    else {
+      paint(0);
+      frame = requestAnimationFrame(tick);
+    }
   }
 
   new ResizeObserver(() => {
     if (!scene || !ready || !canvas.offsetWidth) return;
     measure();
-    if (!frame) paint(scene.lasts); // it's over: resizing wiped it
+    paint(painted);
   }).observe(figure);
 
   return { figure, show, stop };

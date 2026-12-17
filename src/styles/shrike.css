@@ -44,6 +44,7 @@ ul {
 /* The bird, the name, and the two ways in, down the middle. */
 .shrike {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: safe center;
   justify-items: center;
   min-height: 100dvh;
@@ -74,7 +75,8 @@ ul {
 }
 
 .shrike__title {
-  margin-top: 34px;
+  /* Less the gap the face leaves after its last letter, or it'd sit left of the middle. */
+  margin: 34px -0.088em 0 0;
   font: 900 min(104px, (100vw - 48px) / 4.55)/0.8 var(--font-dots);
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -210,8 +212,38 @@ ul {
   background: var(--paper);
 }
 
-.shrike__details[open],
 .shrike__over[open] { animation: shrike-in 0.2s ease-out; }
+
+/* Opening the details, the bird's frame becomes the picture: only one of them has the name at a time. */
+.shrike__frame,
+.shrike__details[open] .shrike__scene-screen { view-transition-name: picture; }
+
+html:has(.shrike__details[open]) .shrike__frame { view-transition-name: none; }
+
+/* A press still lands while it's moving. */
+::view-transition { pointer-events: none; }
+
+::view-transition-group(picture) {
+  background: var(--night);
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  overflow: hidden;
+}
+
+::view-transition-old(picture),
+::view-transition-new(picture) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 0.3s;
+}
+
+/* The words go before it moves, and the new ones come once it's out of their way. */
+::view-transition-old(root) { animation-duration: 0.1s; }
+
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+  animation-delay: 0.2s;
+}
 
 /* All six along the top: the ones behind, the one that's playing, and the ones to come. Press any to go to it. */
 .shrike__marks-bar {
@@ -306,10 +338,7 @@ ul {
   visibility: hidden;
 }
 
-.shrike__step.is-on {
-  visibility: visible;
-  animation: shrike-up 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
+.shrike__step.is-on { visibility: visible; }
 
 .shrike__step-name,
 .shrike__specs-name { font: 400 34px/1.05 var(--font-name); }
@@ -483,9 +512,7 @@ ul {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shrike__details[open],
   .shrike__over[open],
-  .shrike__step.is-on,
   .shrike__over[open] .shrike__specs { animation: none; }
 
   .shrike__button,

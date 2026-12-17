@@ -1,6 +1,6 @@
-import { h } from '../lib/dom.js';
+import { h, idle } from '../lib/dom.js';
 import { shrikeDisplay } from './shrike-display.js';
-import { shrikeScene } from './shrike-scenes.js';
+import { prepare, shrikeScene } from './shrike-scenes.js';
 import { shrikeSpecs } from './shrike-specs.js';
 
 // What it does, in six: what it watches, the point of it in a line or two, then how it works, from what it looks at to
@@ -65,6 +65,13 @@ const DOES = [
   },
 ];
 
+// Changes the page so that the bird's frame turns into the picture in the details, or back. The browser does the moving,
+// between how it was and how it is; one that can't just changes.
+function turn(change) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  document.startViewTransition(change);
+}
+
 // The six, one after another over the whole page: all of them along the top, and the way on always in the same place.
 function details() {
   const marks = DOES.map((does, each) => {
@@ -91,6 +98,7 @@ function details() {
   const back = h('button', { class: 'shrike__button', type: 'button' }, 'Back');
   const next = h('button', { class: 'shrike__button is-main', type: 'button' });
   let shown = 0;
+  let ahead = 0;
   const scene = shrikeScene({
     onPlay(part) {
       marks[shown].played.style.transform = `scaleX(${part})`;
@@ -121,14 +129,23 @@ function details() {
     if (!to && document.activeElement === back) next.focus();
     back.disabled = !to;
     dialog.scrollTop = 0;
-    scene.show(DOES[to].sees);
+    // The one after, so it's there by the time it's asked for, but not while this one's coming up.
+    clearTimeout(ahead);
+    if (!last) ahead = setTimeout(() => prepare(DOES[to + 1].sees).catch(() => {}), 900);
+    return scene.show(DOES[to].sees);
   }
-  const on = () => (shown < DOES.length - 1 ? go(shown + 1) : dialog.close());
+  const close = () => turn(() => dialog.close());
+  const on = () => (shown < DOES.length - 1 ? go(shown + 1) : close());
 
   again.addEventListener('click', () => go(shown));
   next.addEventListener('click', on);
   back.addEventListener('click', () => go(shown - 1));
-  shut.addEventListener('click', () => dialog.close());
+  shut.addEventListener('click', close);
+  // The escape key, before it's closed.
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    close();
+  });
   dialog.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowRight' && shown < DOES.length - 1) go(shown + 1);
     else if (event.key === 'ArrowLeft' && shown) go(shown - 1);
@@ -140,10 +157,12 @@ function details() {
 
   next.autofocus = true;
   const button = h('button', { class: 'shrike__button is-main', type: 'button', 'aria-haspopup': 'dialog' }, 'Details');
-  button.addEventListener('click', () => {
+  button.addEventListener('click', () => turn(() => {
     dialog.showModal();
-    go(0);
-  });
+    // With its picture in it, unless that's slow to come: nothing on the page moves while this waits.
+    return Promise.race([go(0), new Promise((done) => setTimeout(done, 150))]);
+  }));
+  idle(() => prepare(DOES[0].sees).catch(() => {}), 1500);
 
   return { button, dialog };
 }
@@ -154,7 +173,7 @@ export function shrike() {
   const walk = details();
   const specs = shrikeSpecs();
   return h('main', { class: 'shrike' },
-    h('div', { class: 'shrike__frame' }, shrikeDisplay({ stage }), stage),
+    h('div', { class: 'shrike__frame' }, shrikeDisplay({ stage, covered: () => walk.dialog.open || specs.dialog.open }), stage),
     h('h1', { class: 'shrike__title' }, 'Shrike', h('span', { class: 'shrike__slash' }, '/'), '1'),
     h('div', { class: 'shrike__ways is-centred' }, walk.button, specs.button),
     walk.dialog,
