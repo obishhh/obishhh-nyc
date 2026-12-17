@@ -1,215 +1,222 @@
 import { h } from '../lib/dom.js';
 
-// What each card looks like at work: the thing Shrike looks at, drawn in the page's letters, and what it picks out of
-// it, in amber. All of it happened: a night's radar, a satellite's pass, two summers of one forest, the record of real
-// facilities, a real meeting and a real proposal. None of it says where, or who: names are blocked out.
+// What each card looks like at work: the real picture Shrike takes in, seen from above, scanned into squares like the
+// title's, with what it picks out drawn over them in amber. All of it happened. People and companies are blocked out,
+// and facilities are only roughly where they are.
 
 const FONT = '"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-const SIZE = { wide: 10.5, narrow: 8 };
-// For the ones that are there to be read.
-const TYPED = { wide: 13, narrow: 9 };
-const LEADING = 1.16;
 const PACE = 1000 / 24;
-// From faint to solid.
-const INK = ' .:-=+*x#%@';
+// How many lights a square can be.
+const STEPS = 7;
 const BLOCK = '█';
-const COLOURS = { bone: '232, 226, 210', amber: '240, 166, 58' };
-const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
+const BONE = '232, 226, 210';
+const AMBER = '240, 166, 58';
+const NIGHT = '11, 12, 11';
 
 const clamp = (value, low = 0, high = 1) => Math.min(Math.max(value, low), high);
 // How far through a stretch of seconds it is, from 0 to 1.
 const through = (seconds, from, to) => clamp((seconds - from) / (to - from));
 // The last of [from second, words] that has come round.
 const said = (seconds, lines) => lines.findLast(([from]) => seconds >= from)[1];
+const bar = (length) => BLOCK.repeat(length);
 
 const loaded = new Map();
-function load(name) {
-  if (!loaded.has(name)) {
-    const asked = fetch(`/assets/shrike/${name}.json`).then((answer) => {
-      if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
-      return answer.json();
-    });
-    asked.catch(() => loaded.delete(name)); // so it's asked for again next time
-    loaded.set(name, asked);
+function load(file) {
+  if (!loaded.has(file)) {
+    const asked = file.endsWith('.json') ? data(file) : picture(file);
+    asked.catch(() => loaded.delete(file)); // so it's asked for again next time
+    loaded.set(file, asked);
   }
-  return loaded.get(name);
+  return loaded.get(file);
+}
+async function data(file) {
+  const answer = await fetch(`/assets/shrike/${file}`);
+  if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
+  return answer.json();
+}
+async function picture(file) {
+  const image = new Image();
+  image.src = `/assets/shrike/${file}`;
+  await image.decode();
+  return image;
 }
 
-// A square picture, one digit a point, as a light from 0 to 1 for each letter of a block `cols` by `rows`.
-function fit(cells, size, cols, rows, worth = (digit) => DIGITS.indexOf(digit) / 35, most = false) {
-  const lights = new Float32Array(cols * rows);
-  for (let row = 0; row < rows; row++) {
-    const top = Math.floor((row / rows) * size);
-    const bottom = Math.max(Math.floor(((row + 1) / rows) * size), top + 1);
-    for (let col = 0; col < cols; col++) {
-      const left = Math.floor((col / cols) * size);
-      const right = Math.max(Math.floor(((col + 1) / cols) * size), left + 1);
-      let sum = 0;
-      let top1 = 0;
-      for (let y = top; y < bottom; y++) {
-        for (let x = left; x < right; x++) {
-          const each = worth(cells[y * size + x]);
-          sum += each;
-          top1 = Math.max(top1, each);
-        }
-      }
-      lights[row * cols + col] = most ? top1 : sum / ((bottom - top) * (right - left));
+// A map of yes and no, one digit a point, as a picture to lay over another: all of it, or only round its edge.
+function stencil(bits, size, colour, edge = false) {
+  const canvas = h('canvas', { width: size, height: size });
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = `rgb(${colour})`;
+  const on = (x, y) => x >= 0 && y >= 0 && x < size && y < size && bits[y * size + x] === '1';
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (on(x, y) && !(edge && on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1))) pen.fillRect(x, y, 1, 1);
     }
   }
-  return lights;
+  return canvas;
 }
 
-// The same spot always gets the same number, from 0 to 1.
-function speck(x, y) {
-  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-  return n - Math.floor(n);
+// A picture as a block of squares `across` each way: how light each is, in a few steps from nearly nothing to bone.
+// `range` is what counts as black and white, or else it's the picture's own darkest and lightest.
+function squares(image, cut, across, range, dark) {
+  const canvas = h('canvas', { width: across, height: across });
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(image, ...cut, 0, 0, across, across);
+  const dots = pen.getImageData(0, 0, across, across);
+  const light = new Float32Array(across * across);
+  for (let at = 0; at < light.length; at++) light[at] = 0.3 * dots.data[at * 4] + 0.59 * dots.data[at * 4 + 1] + 0.11 * dots.data[at * 4 + 2];
+  const order = range ? [] : light.slice().sort();
+  const [black, white] = range ?? [order[Math.floor(order.length * 0.02)], order[Math.floor(order.length * 0.985)]];
+  const [red, green, blue] = BONE.split(', ').map(Number);
+  light.forEach((each, at) => {
+    const step = Math.round(clamp((each - black) / (white - black || 1)) ** dark * STEPS) / STEPS;
+    dots.data.set([red, green, blue, 10 + step * 200], at * 4);
+  });
+  pen.putImageData(dots, 0, 0);
+  return canvas;
 }
-// Soft lumps of it, to drift across.
-function lumps(x, y) {
-  const left = Math.floor(x);
-  const top = Math.floor(y);
-  const across = x - left;
-  const down = y - top;
-  const upper = speck(left, top) * (1 - across) + speck(left + 1, top) * across;
-  const lower = speck(left, top + 1) * (1 - across) + speck(left + 1, top + 1) * across;
-  return upper * (1 - down) + lower * down;
+// A stencil in those squares: each one all there, or not.
+function stamp(image, across) {
+  const canvas = h('canvas', { width: across, height: across });
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  pen.drawImage(image, 0, 0, across, across);
+  const dots = pen.getImageData(0, 0, across, across);
+  for (let at = 3; at < dots.data.length; at += 4) dots.data[at] = dots.data[at] > 90 ? 255 : 0;
+  pen.putImageData(dots, 0, 0);
+  return canvas;
 }
-
-const flag = (digit) => (digit === '1' ? 1 : 0);
 
 const SCENES = {
   // Two summers of one forest. What's missing shows, then the plan that's allowed, and what's left is the question.
   Forests: {
-    data: 'forest',
+    files: ['forest-before.webp', 'forest-after.webp', 'forest.json'],
     lasts: 17,
-    label: 'Two summers of the same forest from space. Trees are missing near an approved logging plan, outside its lines.',
-    credit: 'Real images, summer 2025 and 2026. Contains modified Copernicus Sentinel data.',
-    fit: ({ size, before, after, plan, flag: marked }, cols, rows) => {
-      const was = [...before].map((digit) => DIGITS.indexOf(digit));
-      const is = [...after].map((digit) => DIGITS.indexOf(digit));
-      const gone = was.map((each, at) => (each >= 16 && each - is[at] >= 19 ? '1' : '0'));
-      return {
-        before: fit(before, size, cols, rows),
-        after: fit(after, size, cols, rows),
-        plan: fit(plan, size, cols, rows, flag),
-        gone: fit(gone, size, cols, rows, flag),
-        marked: fit(marked, size, cols, rows, flag, true),
-      };
-    },
-    draw(screen, { before, after, plan, gone, marked }, seconds) {
-      const turned = through(seconds, 2.6, 4.2) * screen.rows;
-      const missing = through(seconds, 5.6, 6.4);
-      const planned = through(seconds, 8, 9);
-      const asked = through(seconds, 11, 11.8);
-      screen.each((col, row, at) => {
-        const light = row < turned ? after[at] : before[at];
-        // Forest is all nearly as green as the rest: stretched, so the stands and clearings tell apart.
-        const shown = clamp((light - 0.45) / 0.52) ** 1.6;
-        const edge = plan[at] > 0.5 && planned > 0;
-        screen.put(col, row, shown, (0.1 + 0.5 * shown) * (1 - 0.45 * missing));
-        if (Math.abs(row - turned) < 0.6 && turned > 0 && turned < screen.rows) screen.mark(col, row, '-', 0.7);
-        if (edge) screen.mark(col, row, '/', 0.42 * planned);
-        if (gone[at] > 0.34 && missing && !marked[at]) screen.mark(col, row, 'o', 0.95 * missing * (1 - 0.72 * asked));
-        if (marked[at] && missing) screen.mark(col, row, asked ? '#' : 'o', 0.95 * missing, asked > 0);
-      });
+    label: 'Satellite photos of the same forest in two summers. Trees are missing near an approved logging plan, outside its lines.',
+    credit: 'Real photos, summer 2025 and 2026. Contains modified Copernicus Sentinel data.',
+    ready: ([before, after, { size, plan, gone, flag }]) => ({
+      before,
+      after,
+      plan: stencil(plan, size, BONE, true),
+      gone: stencil(gone, size, BONE),
+      flag: stencil(flag, size, AMBER),
+    }),
+    draw(view, { before, after, plan, gone, flag }, seconds) {
+      const turned = through(seconds, 2.4, 3.8);
+      const scanned = through(seconds, 5, 6.2);
+      const missing = through(seconds, 6.8, 7.4);
+      const planned = through(seconds, 9, 9.8);
+      const asked = through(seconds, 12, 12.7);
+      view.picture(before);
+      view.picture(after, { upTo: turned });
+      view.edge(turned);
+      view.scan('after', after, scanned, { dark: 0.8 });
+      view.shade(0.3 * missing);
+      view.marks('gone', gone, 0.9 * missing * (1 - 0.72 * asked));
+      view.marks('plan', plan, 0.8 * planned);
+      view.marks('flag', flag, asked * (0.85 + 0.15 * Math.cos(seconds * 4)));
+      view.label(0.03, 0.035, seconds < 3.1 ? 'SUMMER 2025' : 'SUMMER 2026');
     },
     says: (seconds) => said(seconds, [
-      [0, 'Last summer, from space. The denser the letters, the greener the forest.'],
-      [2.6, 'The same forest this summer.'],
-      [5.6, 'Where trees went missing in between.'],
-      [8, 'The slashes are where logging was approved. This is outside them.'],
-      [11, 'It sets aside small patches and distant ones, and asks the state about the rest.'],
+      [0, 'A forest last summer, from a satellite.'],
+      [2.4, 'The same forest this summer.'],
+      [5, 'Shrike compares them, square by square.'],
+      [6.8, 'These are the trees that went missing in between.'],
+      [9, 'The outline is where logging was approved.'],
+      [12, 'It sets aside small patches and distant ones, and asks the state about the rest.'],
     ]),
   },
 
-  // One pass of a radar satellite: every ship in it, then which of them said they were there.
+  // One pass of a radar satellite: the ships in it, which said they were there, and where the other one was.
   Oceans: {
-    data: 'sea',
-    lasts: 15,
-    label: 'A satellite radar picture of a coast, with seven ships. Three broadcast their position and four do not.',
+    files: ['sea.webp', 'ships.webp', 'sea.json'],
+    lasts: 20,
+    label: 'A satellite radar picture of the Mendocino coast with two ships. One broadcasts its position. The other does not, and is inside a marine sanctuary, 5 km from a seabird colony.',
     credit: 'One real pass, October 2026. Contains modified Copernicus Sentinel data. Ships from Global Fishing Watch.',
-    fit: ({ size, cells, ships }, cols, rows) => ({
-      light: fit(cells, size, cols, rows),
-      ships: ships.map(([x, y, known]) => ({ col: Math.floor(x * cols), row: Math.floor(y * rows), known })),
-    }),
-    draw(screen, { light, ships }, seconds) {
-      const swept = through(seconds, 0, 2.4) * (screen.rows + 1);
-      const sorted = through(seconds, 6, 6.8);
-      const told = through(seconds, 9, 9.8);
-      screen.each((col, row, at) => {
-        if (row > swept) return;
-        const swell = light[at] < 0.4 ? 0.05 * (lumps(col / 5 + seconds * 0.5, row / 2 - seconds * 0.2) - 0.5) : 0;
-        const shown = clamp(light[at] + swell);
-        screen.put(col, row, shown, 0.12 + 0.6 * shown);
-        if (row > swept - 1 && swept < screen.rows) screen.mark(col, row, '-', 0.8);
-      });
-      ships.forEach(({ col, row, known }, at) => {
-        const seen = through(seconds, 3.2 + at * 0.22, 3.4 + at * 0.22);
+    ready: ([sea, ships, places]) => ({ sea, ships, ...places }),
+    draw(view, { sea, ships, sanctuary, dark, known, colony }, seconds) {
+      const sorted = through(seconds, 6.4, 7);
+      const lined = through(seconds, 9.4, 10.4);
+      const near = through(seconds, 12.8, 13.5);
+      view.picture(sea);
+      view.scan('sea', sea, through(seconds, 1.8, 3.2), { dark: 1.5 });
+      view.shade(0.35 * sorted);
+      if (lined) {
+        for (const ring of sanctuary) view.area([ring], 0.16 * lined);
+        view.gaps();
+        for (const ring of sanctuary) view.line(ring, { strong: 0.8 * lined, amber: true });
+        view.label(0.03, 0.235, 'MARINE SANCTUARY', { strong: lined, amber: true });
+      }
+
+      // Each ship, and the radar's own picture of it, up close.
+      [[known, 1, 0.04], [dark, 0, 0.31]].forEach(([spot, at, left], order) => {
+        const seen = through(seconds, 3.6 + order * 0.6, 4 + order * 0.6);
         if (!seen) return;
-        const silent = !known && told > 0;
-        const strong = known ? 1 - 0.5 * told : 1;
-        const beat = silent ? 0.75 + 0.25 * Math.cos(seconds * 5) : strong;
-        screen.write(col - 2, row, '[ + ]', beat, silent);
-        if (known && sorted) screen.write(col + 4, row, 'broadcasting', 0.75 * sorted * strong);
-        if (silent) screen.write(col + 4, row, 'no broadcast', told, true);
+        const silent = at === 0 && sorted > 0;
+        const strong = seen * (silent ? 1 : 1 - 0.45 * sorted);
+        const top = 0.67;
+        const wide = 0.23;
+        view.cell(spot, 2, { strong: strong * (silent ? 0.7 + 0.3 * Math.cos(seconds * 5) : 1), amber: silent });
+        view.brackets([spot[0] - 0.024, spot[1] - 0.024, 0.048, 0.048], { strong, amber: silent });
+        view.line([[spot[0] - 0.024, spot[1] + 0.024], [left + wide, top]], { strong: 0.4 * strong, amber: silent });
+        view.picture(ships, { strong: seen, cut: [at * 200 + 50, 50, 100, 100], at: [left, top, wide, wide], sharp: true });
+        view.brackets([left, top, wide, wide], { strong, amber: silent });
+        if (sorted) view.label(left, top + wide + 0.015, at ? 'BROADCASTING' : 'NO BROADCAST', { strong: sorted * strong, amber: silent });
       });
+
+      if (near) {
+        view.line([dark, colony], { strong: near, amber: true });
+        view.cell(colony, 2, { strong: near });
+        view.label(colony[0] + 0.02, colony[1] - 0.075, 'ANCHOR BAY', { strong: near });
+        view.label(colony[0] + 0.02, colony[1] - 0.04, 'SEABIRD COLONY', { strong: near });
+        view.label(dark[0] + 0.035, dark[1] + 0.02, '5 KM', { strong: near, amber: true });
+      }
     },
     says: (seconds) => said(seconds, [
-      [0, 'Satellite radar sees the sea in the dark, and through cloud.'],
-      [3.2, 'Each ship is a bright speck. There are seven here.'],
-      [6, 'Three are broadcasting where they are.'],
-      [9, 'Four match no broadcast. Those are the ones it reports.'],
+      [0, 'Satellite radar of the Mendocino coast. It sees in the dark, and through cloud.'],
+      [3.6, 'Ships show up as bright dots. There are two here.'],
+      [6.4, 'One is broadcasting who and where it is. The other isn’t.'],
+      [9.4, 'And it’s inside a marine sanctuary: protected water.'],
+      [12.8, 'It’s 5 km from the Anchor Bay seabird colony, with no public record of who it is.'],
+      [16.5, 'So Shrike reports it to the sanctuary.'],
     ]),
   },
 
   // Weather radar through one evening, from before dark to after midnight.
   Skies: {
-    data: 'night',
-    lasts: 15,
+    files: ['night.webp', 'night.json'],
+    lasts: 17,
     label: 'Weather radar on an October night. Almost nothing at sunset, then migrating birds fill the sky.',
     credit: 'Real scans from one radar, October 2026. NOAA.',
-    fit: ({ size, frames }, cols, rows) => {
-      // A strip along the bottom for the count.
-      const deep = rows - 7;
-      const wide = Math.min(cols, Math.round((deep * rows * cols) / (rows * rows)));
-      return { deep, wide, left: Math.floor((cols - wide) / 2), frames: frames.map((each) => ({ ...each, light: fit(each.cells, size, wide, deep) })) };
-    },
-    at: (frames, seconds) => through(seconds, 0.6, 12.5) * (frames.length - 1),
-    draw(screen, { deep, wide, left, frames }, seconds) {
+    ready: ([strip, { frames, coast }]) => ({ strip, frames, coast }),
+    at: (frames, seconds) => through(seconds, 2.6, 14) * (frames.length - 1),
+    draw(view, { strip, frames, coast }, seconds) {
       const point = this.at(frames, seconds);
-      const now = frames[Math.floor(point)];
-      const next = frames[Math.min(Math.floor(point) + 1, frames.length - 1)];
-      const part = point % 1;
-      const birds = now.birds + (next.birds - now.birds) * part;
+      const now = Math.floor(point);
+      const next = Math.min(now + 1, frames.length - 1);
+      const birds = frames[now].birds + (frames[next].birds - frames[now].birds) * (point - now);
       const big = through(birds, BIG_NIGHT, BIG_NIGHT + 12);
-      // They drift the way they were really going.
-      const way = ((now.towards ?? 180) * Math.PI) / 180;
-      const east = Math.sin(way) * seconds * 2.4;
-      const south = -Math.cos(way) * seconds * 1.4;
-      for (let row = 0; row < deep; row++) {
-        for (let col = 0; col < wide; col++) {
-          const at = row * wide + col;
-          const light = now.light[at] + (next.light[at] - now.light[at]) * part;
-          if (light < 0.08) continue;
-          const shown = clamp((light - 0.08) * 1.15 * (0.62 + 0.76 * lumps((col - east) / 2.6, (row - south) / 1.5)));
-          screen.put(left + col, row, shown, 0.14 + 0.86 * shown, shown > 0.98 - 0.4 * big && big > 0);
-        }
-      }
+      // The radar's own picture until the birds are up, then scanned.
+      const scanned = through(seconds, 8.4, 9.6);
+      const wide = 0.84;
+      const at = view.snap([(1 - wide) / 2, 0, wide, wide]);
+      const cut = (frame) => [0, frame * 400, 400, 400];
+      view.picture(strip, { cut: cut(now), at, round: true });
+      view.picture(strip, { cut: cut(next), at, strong: point - now, round: true });
+      view.scan(`night${now}`, strip, scanned, { cut: cut(now), at, round: true, range: [0, 225], dark: 1.3, tint: big });
+      for (const each of coast) view.line(each.map(([x, y]) => [at[0] + x * at[2], y * at[3]]), { strong: 0.9, edged: true });
       // The count so far, a bar for each scan, and the line that makes it a big night.
-      const gap = Math.max(Math.floor((screen.cols - 4) / frames.length), 1);
-      const from = Math.floor((screen.cols - gap * frames.length) / 2);
-      const line = screen.rows - 1 - Math.round((BIG_NIGHT / 110) * 5);
-      for (let col = from; col < from + gap * frames.length; col++) screen.mark(col, line, '-', 0.26);
-      frames.forEach((each, at) => {
-        if (at > point) return;
-        const tall = Math.max(Math.round((each.birds / 110) * 5), each.birds > 4 ? 1 : 0);
-        for (let up = 0; up < tall; up++) {
-          for (let col = 0; col < Math.max(gap - 1, 1); col++) screen.mark(from + at * gap + col, screen.rows - 1 - up, '#', 0.85, each.birds >= BIG_NIGHT);
-        }
-        if (!tall) screen.mark(from + at * gap, screen.rows - 1, '.', 0.5);
+      const gap = 0.94 / frames.length;
+      const tall = (count) => (count / 115) * 0.12;
+      frames.forEach((each, index) => {
+        if (index > point) return;
+        view.bar([0.03 + index * gap, 1 - tall(each.birds), gap * 0.75, tall(each.birds)], { strong: 0.9, amber: each.birds >= BIG_NIGHT });
       });
+      view.gaps([0, at[3], 1, 1 - at[3]]);
+      view.line([[0.03, 1 - tall(BIG_NIGHT)], [0.97, 1 - tall(BIG_NIGHT)]], { strong: 0.4 });
+      view.label(0.03, 1 - tall(BIG_NIGHT) - 0.035, 'BIG NIGHT', { strong: 0.6 });
     },
     says(seconds, { frames }) {
+      if (seconds < 2.6) return 'Raw weather radar before sunset, with the coast drawn in. Hardly anything is in the air.';
       const { at, birds } = frames[Math.round(this.at(frames, seconds))];
       const clock = new Date(at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).toLowerCase();
       const count = `${clock}. ${birds} ${birds === 1 ? 'bird' : 'birds'} over each square kilometre.`;
@@ -219,131 +226,113 @@ const SCENES = {
 
   // The sign-in sheet for one meeting.
   Lobbyists: {
-    size: TYPED,
-    lasts: 14,
-    label: 'The public record of one White House meeting, names blocked out, with who asked for it picked out.',
-    credit: 'A real meeting record, names blocked out.',
-    draw(screen, _, seconds) {
-      const sheet = [
-        [['MEETING RECORD', 0.5]],
+    files: ['house.webp'],
+    lasts: 16,
+    label: 'The White House from above, and the public record of one meeting, names blocked out, with who asked for it picked out.',
+    credit: 'A real meeting record, names blocked out. Aerial photo: USDA, 2025.',
+    ready: ([house]) => ({ house }),
+    draw(view, { house }, seconds) {
+      view.picture(house);
+      view.scan('house', house, through(seconds, 1.2, 2.4));
+      view.shade(0.5 * through(seconds, 2.4, 3));
+      const name = (first, last) => `  ${bar(first)} ${bar(last)}`.padEnd(21);
+      view.page([
+        [['MEETING RECORD', 0.6]],
         [],
-        [['RULE       ', 0.5], ['Listing endangered species and', 0.85]],
-        [['           designating ', 0.85], ['critical habitat', 0.85, 2.6]],
-        [['STATUS     ', 0.5], ['Proposed', 0.85]],
-        [['ASKED BY   ', 0.5], [`${bar(8)} ${bar(9)} `, 0.45, 6], ['oil industry', 0.85, 6]],
+        [['RULE      ', 0.6], ['Listing endangered species', 0.95]],
+        [['          and designating ', 0.95], ['critical habitat', 0.95, 5]],
+        [['STATUS    ', 0.6], ['Proposed', 0.95]],
+        [['ASKED BY  ', 0.6], [`${bar(8)} ${bar(9)} `, 0.6, 8], ['oil industry', 0.95, 8]],
         [],
-        [['IN THE ROOM', 0.5]],
-        ...[[4, 7], [9, 7], [5, 7], [4, 8]].map(([first, last]) => [[`  ${`${bar(first)} ${bar(last)}`.padEnd(22)}`, 0.45, 8.5], ['oil industry', 0.85, 8.5]]),
-        ...[[6, 9], [4, 6], [5, 5]].map(([first, last]) => [[`  ${`${bar(first)} ${bar(last)}`.padEnd(22)}`, 0.28], ['government', 0.4]]),
-        [['  and 9 more from government', 0.4]],
-      ];
-      screen.page(sheet, seconds, 24);
+        [['IN THE ROOM', 0.6]],
+        ...[[4, 7], [9, 7], [5, 7], [4, 8]].map(([first, last]) => [[name(first, last), 0.6, 10.5], ['oil industry', 0.95, 10.5]]),
+        ...[[6, 9], [4, 6], [5, 5]].map(([first, last]) => [[name(first, last), 0.4], ['government', 0.6]]),
+        [['  and 9 more from government', 0.6]],
+      ], seconds - 2.4);
     },
     says: (seconds) => said(seconds, [
       [0, 'Before a rule is public, anyone can ask to discuss it with the White House.'],
-      [2.6, 'It reads the log for rules that affect birds. This one covers their habitat.'],
-      [6, 'Then looks at who asked for the meeting.'],
-      [8.5, 'And who was in the room. Reporters get all of it.'],
+      [2.6, 'Every meeting goes in a public log.'],
+      [5, 'Shrike reads it for rules that affect birds. This one covers their habitat.'],
+      [8, 'Then looks at who asked for the meeting.'],
+      [10.5, 'And who was in the room. Reporters get all of it.'],
     ]),
   },
 
-  // Every facility on its list: how many of the last twelve quarters it was in violation.
+  // One city's facilities, each a block of the last twelve quarters: lit for the ones it was in violation.
   Polluters: {
-    lasts: 14,
-    label: 'Nineteen facilities, each in violation for at least a year of the last three, with no formal action against them.',
-    credit: 'Real EPA records, December 2026, names blocked out.',
-    draw(screen, _, seconds) {
-      const step = Math.max(Math.floor((screen.rows - 3) / OVERDUE.length), 1);
-      const wide = 18 + 12 * 2 + 10;
-      const left = Math.max(Math.floor((screen.cols - wide) / 2), 0);
-      const top = Math.max(Math.floor((screen.rows - 3 - OVERDUE.length * step) / 2), 0);
-      const unpunished = through(seconds, 7, 7.8);
-      screen.write(left, top, 'FACILITY', 0.5);
-      screen.write(left + 18, top, 'QUARTERS IN VIOLATION', 0.5);
-      if (unpunished) screen.write(left + 44, top, 'ACTIONS', 0.5 * unpunished);
-      OVERDUE.forEach((quarters, at) => {
-        const row = top + 2 + at * step;
-        const shown = through(seconds, at * 0.06, at * 0.06 + 0.3);
-        screen.write(left, row, bar(7 + Math.floor(speck(at, 3) * 9)), 0.3 * shown);
-        for (let each = 0; each < 12; each++) {
-          const on = each < quarters && seconds > 1.4 + each * 0.32 + at * 0.03;
-          screen.write(left + 18 + each * 2, row, on ? '#' : '.', on ? 0.95 : 0.25 * shown, on && unpunished > 0);
-        }
-        if (seconds > 7 + at * 0.07) screen.write(left + 47, row, '0', 0.9, true);
+    files: ['city.webp', 'city.json'],
+    lasts: 16,
+    label: 'Washington from space, with fifteen facilities marked. Each was in violation for at least a year of the last three, with no formal action against it.',
+    credit: 'Real EPA records, December 2026. Spots are approximate. Contains modified Copernicus Sentinel data.',
+    ready: ([city, { places }]) => ({ city, places }),
+    draw(view, { city, places }, seconds) {
+      const unpunished = through(seconds, 9.4, 10);
+      view.picture(city);
+      view.scan('city', city, through(seconds, 1.2, 2.4));
+      view.shade(0.5 * through(seconds, 2.4, 3));
+      places.forEach(([x, y, quarters], at) => {
+        const shown = through(seconds, 2.6 + at * 0.08, 2.9 + at * 0.08);
+        if (shown) view.tally([x, y], 12, (each) => each < quarters && seconds > 4.8 + each * 0.28 + at * 0.02, shown);
       });
+      if (unpunished) view.label(0.03, 0.035, 'FORMAL ACTIONS: 0', { strong: unpunished, amber: true });
     },
     says: (seconds) => said(seconds, [
-      [0, 'Each row is a facility on its list.'],
-      [1.4, 'Each mark is three months in violation, out of the last three years.'],
-      [7, 'Formal actions against them in five years: none.'],
-      [10.4, 'So it asks the regulator why.'],
+      [0, 'Washington, from space.'],
+      [2.6, 'Each block is a facility on Shrike’s list. Fifteen are here.'],
+      [4.8, 'Each square is three months. Amber means it was in violation.'],
+      [9.4, 'Formal actions against them in five years: none.'],
+      [12.4, 'So it asks the regulator why.'],
     ]),
   },
 
-  // A proposal, as it was printed, and the clock it starts.
+  // The land a proposal is about, what the proposal says, and the clock it starts.
   Laws: {
-    size: TYPED,
-    lasts: 15,
-    label: 'The text of a real proposal to take land out of an owl’s protected habitat, and the 45 days there are to ask for a hearing.',
-    credit: 'A real proposal from 2020, shortened, with places blocked out. The clock is an example.',
-    draw(screen, _, seconds) {
-      const wide = Math.min(screen.cols - 4, 62);
-      const left = Math.floor((screen.cols - wide) / 2);
-      const lines = wrap(PROPOSAL, wide);
-      const top = Math.max(Math.floor((screen.rows - lines.length - 8) / 2), 0);
-      const read = through(seconds, 0, 5) * lines.length;
-      lines.forEach((words, at) => {
-        if (at > read) return;
-        for (const { text, col, key } of words) {
-          const caught = key && seconds > 0.4 + (at / lines.length) * 5;
-          screen.write(left + col, top + at, text, caught ? 1 : text[0] === BLOCK ? 0.28 : 0.5, caught);
-        }
-      });
-      const days = Math.round(through(seconds, 8, 11) * 9);
-      const clock = through(seconds, 7, 7.6);
-      if (!clock) return;
-      const row = top + lines.length + 3;
-      screen.write(left, row, `${45 - days} DAYS LEFT TO ASK FOR A HEARING`, 0.9 * clock);
-      for (let each = 0; each < 45; each++) screen.write(left + each, row + 2, each < 45 - days ? '|' : '.', clock * (each < 45 - days ? 0.8 : 0.3));
-      if (seconds > 11) screen.write(left, row + 4, '> HEARING REQUESTED', 1, true);
+    files: ['owl.webp', 'owl.json'],
+    lasts: 18,
+    label: 'A forest from space with the northern spotted owl’s protected habitat outlined, a real proposal to shrink it, and the 45 days there are to ask for a hearing.',
+    credit: 'A real proposal from 2020, shortened. Today’s boundaries. The clock is an example. Contains modified Copernicus Sentinel data.',
+    ready: ([forest, { habitat }]) => ({ forest, habitat }),
+    draw(view, { forest, habitat }, seconds) {
+      const outlined = through(seconds, 3.2, 4);
+      const read = through(seconds, 6.5, 7.2);
+      view.picture(forest);
+      view.scan('forest', forest, through(seconds, 1.8, 3));
+      view.shade(0.3 * outlined + 0.25 * read);
+      view.area(habitat, 0.22 * outlined * (1 - 0.5 * read));
+      if (outlined) view.gaps();
+      for (const ring of habitat) view.line(ring, { strong: 0.9 * outlined * (1 - 0.6 * read), amber: true });
+      if (outlined) view.label(0.03, 0.035, 'OWL HABITAT', { strong: outlined, amber: true });
+      if (!read) return;
+      const days = 45 - Math.round(through(seconds, 11.5, 14) * 9);
+      const clock = seconds > 10.5;
+      view.page([
+        ...PROPOSAL,
+        [],
+        [],
+        clock ? [[`${days} DAYS LEFT TO ASK FOR A HEARING`, 0.95]] : [],
+        clock ? [['|'.repeat(days), 0.9], ['.'.repeat(45 - days), 0.4]] : [],
+        [],
+        seconds > 14.2 ? [['> HEARING REQUESTED', 1, 0]] : [],
+      ], seconds - 6.5, { wide: 45, quick: true });
     },
     says: (seconds) => said(seconds, [
-      [0, 'It reads every new federal proposal about protected wildlife.'],
-      [3, 'This one would take land out of an owl’s protected habitat.'],
-      [7, 'That starts a clock: 45 days to ask for a public hearing.'],
-      [11, 'Asked in time, they have to hold one.'],
+      [0, 'Forest in the Northwest, from space. The bare squares have been logged.'],
+      [3.2, 'The outlined parts are protected, for the northern spotted owl.'],
+      [6.5, 'Shrike reads every new federal proposal. This one would shrink that habitat.'],
+      [10.5, 'That starts a clock: 45 days to ask for a public hearing.'],
+      [14.2, 'Asked in time, they have to hold one.'],
     ]),
   },
 };
 
 // Birds over each square kilometre that make it one of that radar's ten biggest autumn nights in a hundred.
 const BIG_NIGHT = 58;
-const OVERDUE = [12, 12, 12, 12, 12, 12, 11, 11, 11, 11, 10, 9, 9, 8, 8, 8, 7, 6, 4];
-const bar = (length) => BLOCK.repeat(length);
-// {what it looks for}, and [what's blocked out].
-const PROPOSAL = 'We, the U.S. Fish and Wildlife Service, {propose to revise} the designated {critical habitat} for the northern spotted owl under the Endangered Species Act of 1973, as amended. After a review of the best available scientific and commercial information, we propose to revise the species’ designated critical habitat by {newly excluding approximately 204,653 acres} in [Benton, Clackamas, Coos, Curry, Douglas, Jackson, Josephine, Klamath, Lane, Lincoln] Counties, [Oregon], under section 4(b)(2) of the Act.';
-
-// The proposal in lines no wider than `wide`: each word, where it goes, and whether it's one to catch.
-function wrap(text, wide) {
-  const lines = [[]];
-  let col = 0;
-  let key = false;
-  let hidden = false;
-  for (const word of text.split(' ')) {
-    if (word.includes('{')) key = true;
-    if (word.includes('[')) hidden = true;
-    const plain = word.replace(/[[\]{}]/g, '');
-    if (col + plain.length > wide) {
-      lines.push([]);
-      col = 0;
-    }
-    lines.at(-1).push({ text: hidden ? plain.replace(/[^,]/g, BLOCK) : plain, col, key });
-    col += plain.length + 1;
-    if (word.includes('}')) key = false;
-    if (word.includes(']')) hidden = false;
-  }
-  return lines;
-}
+const PROPOSAL = [
+  [['…we propose to revise the species’', 0.8]],
+  [['designated critical habitat by ', 0.8], ['newly', 0.8, 2]],
+  [['excluding approximately 204,653 acres', 0.8, 2], ['…', 0.8]],
+];
 
 // The screen they're drawn on, and the line under it that says what's happening.
 export function shrikeScene() {
@@ -355,80 +344,217 @@ export function shrikeScene() {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   let scene = null;
-  let raw = null;
   let ready = null;
   let began = 0;
   let drawn = 0;
   let frame = 0;
   // Counts up each time a scene is asked for or put away, so one that loads late knows it's not wanted.
   let asked = 0;
-  let cellW = 1;
-  let cellH = 1;
+  let side = 1;
+  // The squares pictures are scanned into: how big each is, how many across, and the gap between.
+  let cell = 3;
+  let cells = 1;
+  const scans = new Map();
 
-  const screen = {
-    cols: 0,
-    rows: 0,
-    each(look) {
-      for (let row = 0; row < this.rows; row++) for (let col = 0; col < this.cols; col++) look(col, row, row * this.cols + col);
+  const ink = (strong, amber) => `rgba(${amber ? AMBER : BONE}, ${clamp(strong).toFixed(3)})`;
+  const trace = (points) => points.forEach(([x, y], at) => (at ? pen.lineTo(x * side, y * side) : pen.moveTo(x * side, y * side)));
+  const typeface = (size) => {
+    pen.font = `500 ${size}px ${FONT}`;
+    return pen.measureText('M').width;
+  };
+
+  // Everything is placed from 0 to 1, across and down.
+  const view = {
+    // A picture, or a `cut` of one, filling the screen or only `at` part of it, or only `upTo` some way down, or `round`.
+    picture(image, { strong = 1, cut = [0, 0, image.width, image.height], at = [0, 0, 1, 1], upTo = 1, sharp = false, round = false } = {}) {
+      if (strong <= 0 || upTo <= 0) return;
+      const [x, y, wide, high] = cut;
+      const [left, top, across, down] = at;
+      pen.save();
+      if (round) {
+        pen.beginPath();
+        pen.arc((left + across / 2) * side, (top + down / 2) * side, (across / 2) * side, 0, Math.PI * 2);
+        pen.clip();
+      }
+      pen.globalAlpha = clamp(strong);
+      pen.imageSmoothingEnabled = !sharp;
+      pen.drawImage(image, x, y, wide, high * upTo, left * side, top * side, across * side, down * side * upTo);
+      pen.restore();
     },
-    // A letter as dense as the light.
-    put(col, row, light, strong, amber = false) {
-      const letter = INK[Math.min(Math.floor(light * INK.length), INK.length - 1)];
-      if (letter !== ' ') ink(letter, col, row, strong, amber);
+    // Turns down what's there, so what goes over it reads.
+    shade(strong) {
+      pen.fillStyle = `rgba(${NIGHT}, ${strong})`;
+      pen.fillRect(0, 0, side, side);
     },
-    // A letter in place of whatever was there.
-    mark(col, row, letter, strong, amber = false) {
-      if (col < 0 || row < 0 || col >= this.cols || row >= this.rows) return;
-      pen.clearRect(col * cellW, row * cellH, cellW, cellH);
-      ink(letter, col, row, strong, amber);
+    // The nearest whole squares to a part of the screen.
+    snap: (part) => part.map((each) => Math.round(each * cells) / cells),
+    // The line a scan has got to.
+    edge(down) {
+      if (down > 0 && down < 1) this.line([[0, down], [1, down]], { strong: 0.9, amber: true });
     },
-    write(col, row, words, strong, amber = false) {
-      [...words].forEach((letter, at) => this.mark(col + at, row, letter, strong, amber));
+    // A picture turned into squares, as far down as `upTo`.
+    scan(name, image, upTo, { cut = [0, 0, image.width, image.height], at = [0, 0, 1, 1], round = false, range, dark = 1.15, tint = 0 } = {}) {
+      if (upTo <= 0) return;
+      const across = Math.round(at[2] * cells);
+      if (!scans.has(name)) scans.set(name, squares(image, cut, across, range, dark));
+      const rows = Math.round(upTo * across);
+      const down = rows / across;
+      pen.save();
+      pen.beginPath();
+      if (round) pen.arc((at[0] + at[2] / 2) * side, (at[1] + at[3] / 2) * side, (at[2] / 2) * side, 0, Math.PI * 2);
+      else pen.rect(0, 0, side, side);
+      pen.clip();
+      pen.fillStyle = `rgb(${NIGHT})`;
+      pen.fillRect(at[0] * side, at[1] * side, at[2] * side, at[3] * side * down);
+      if (rows) pen.drawImage(scans.get(name), 0, 0, across, rows, ...blurless(at[0], at[1], at[2], at[3] * down));
+      if (tint) {
+        pen.globalCompositeOperation = 'multiply';
+        pen.fillStyle = ink(tint, true);
+        pen.fillRect(at[0] * side, at[1] * side, at[2] * side, at[3] * side * down);
+        pen.globalCompositeOperation = 'source-over';
+      }
+      this.gaps([at[0], at[1], at[2], at[3] * down]);
+      pen.restore();
+      if (upTo < 1) this.line([[at[0], at[1] + at[3] * upTo], [at[0] + at[2], at[1] + at[3] * upTo]], { strong: 0.9, amber: true });
     },
-    // A typed page: lines of [words, how strong, when it's picked out], typed out `pace` pairs of letters a second.
-    page(lines, seconds, pace) {
-      const wide = Math.max(...lines.map((line) => line.reduce((sum, [words]) => sum + words.length, 0)));
-      const left = Math.max(Math.floor((this.cols - wide) / 2), 0);
-      const apart = this.rows > lines.length * 2 + 2 ? 2 : 1;
-      const top = Math.max(Math.floor((this.rows - lines.length * apart) / 2), 0);
+    // A stencil, in the same squares.
+    marks(name, image, strong) {
+      if (strong <= 0) return;
+      if (!scans.has(name)) scans.set(name, stamp(image, cells));
+      pen.globalAlpha = clamp(strong);
+      pen.drawImage(scans.get(name), ...blurless(0, 0, 1, 1));
+      pen.globalAlpha = 1;
+      this.gaps();
+    },
+    // What keeps the squares apart.
+    gaps([left, top, wide, high] = [0, 0, 1, 1]) {
+      const thin = cell / 3;
+      const part = [left, top, left + wide, top + high].map((each) => Math.round(each * cells));
+      pen.fillStyle = `rgb(${NIGHT})`;
+      for (let col = part[0]; col < part[2]; col++) pen.fillRect((col + 1) * cell - thin, part[1] * cell, thin, (part[3] - part[1]) * cell);
+      for (let row = part[1]; row < part[3]; row++) pen.fillRect(part[0] * cell, (row + 1) * cell - thin, (part[2] - part[0]) * cell, thin);
+    },
+    // One big square, `size` of them across, round a spot.
+    cell([x, y], size, { strong = 1, amber = false } = {}) {
+      const from = (each) => (Math.round(each * cells) - size / 2) * cell;
+      pen.fillStyle = ink(strong, amber);
+      pen.fillRect(from(x), from(y), size * cell, size * cell);
+    },
+    bar(part, { strong = 1, amber = false } = {}) {
+      const [left, top, wide, high] = this.snap(part);
+      pen.fillStyle = ink(strong, amber);
+      pen.fillRect(left * side, Math.min(top, 1 - 1 / cells) * side, wide * side, Math.max(high, 1 / cells) * side);
+    },
+    // A block of squares round a spot, four across, some of them lit.
+    tally([x, y], count, lit, strong) {
+      const each = side < 480 ? 4 : 6;
+      const wide = each * 4 - 1;
+      const high = each * Math.ceil(count / 4) - 1;
+      const left = Math.round(x * side - wide / 2);
+      const top = Math.round(y * side - high / 2);
+      pen.fillStyle = `rgba(${NIGHT}, ${0.85 * strong})`;
+      pen.fillRect(left - 5, top - 5, wide + 10, high + 10);
+      for (let at = 0; at < count; at++) {
+        const on = lit(at);
+        pen.fillStyle = ink(on ? 1 : 0.22 * strong, on);
+        pen.fillRect(left + (at % 4) * each, top + Math.floor(at / 4) * each, each - 1, each - 1);
+      }
+      this.brackets([(left - 5) / side, (top - 5) / side, (wide + 10) / side, (high + 10) / side], { strong: 0.6 * strong, along: 4 });
+    },
+    // Corners only, like the Specs button's.
+    brackets([left, top, wide, high], { strong = 1, amber = false, along = 7 } = {}) {
+      const [x, y, toX, toY] = [left, top, left + wide, top + high].map((each) => Math.round(each * side) + 0.5);
+      pen.beginPath();
+      for (const [cornerX, way] of [[x, 1], [toX, -1]]) {
+        for (const [cornerY, down] of [[y, 1], [toY, -1]]) {
+          pen.moveTo(cornerX + way * along, cornerY);
+          pen.lineTo(cornerX, cornerY);
+          pen.lineTo(cornerX, cornerY + down * along);
+        }
+      }
+      pen.strokeStyle = ink(strong, amber);
+      pen.lineWidth = 1;
+      pen.stroke();
+    },
+    // One ring, or many with holes in them.
+    area(rings, strong) {
+      if (!strong) return;
+      pen.beginPath();
+      rings.forEach(trace);
+      pen.fillStyle = ink(strong, true);
+      pen.fill('evenodd');
+    },
+    // `edged` sets it off from a bright picture.
+    line(points, { strong = 1, amber = false, edged = false } = {}) {
+      if (!strong) return;
+      pen.beginPath();
+      trace(points);
+      if (edged) {
+        pen.strokeStyle = `rgba(${NIGHT}, 0.75)`;
+        pen.lineWidth = 3.5;
+        pen.stroke();
+      }
+      pen.strokeStyle = ink(strong, amber);
+      pen.lineWidth = 1;
+      pen.stroke();
+    },
+    // A few words on a dark strip, kept inside the picture.
+    label(x, y, words, { strong = 1, amber = false } = {}) {
+      const size = side < 480 ? 9 : 11;
+      const wide = typeface(size) * words.length + 10;
+      const left = clamp(x * side, 0, side - wide);
+      pen.fillStyle = `rgba(${NIGHT}, ${0.88 * strong})`;
+      pen.fillRect(left, y * side, wide, size + 8);
+      pen.fillStyle = ink(strong, amber);
+      pen.fillText(words, left + 5, y * side + size + 2.5);
+    },
+    // A typed page: lines of [words, how strong, when it's picked out], `wide` letters across.
+    page(lines, seconds, { wide = 44, quick = false } = {}) {
+      if (seconds <= 0) return;
+      const size = Math.min((side * 0.9) / (wide * 0.6), 14);
+      const letter = typeface(size);
+      const leading = size * 1.75;
+      const left = (side - wide * letter) / 2;
+      const top = (side - lines.length * leading) / 2 + size;
+      pen.fillStyle = `rgba(${NIGHT}, ${0.72 * through(seconds, 0, 0.5)})`;
+      pen.fillRect(left - size * 1.5, top - size * 2.6, wide * letter + size * 3, lines.length * leading + size * 3);
+      this.brackets([(left - size * 1.5) / side, (top - size * 2.6) / side, (wide * letter + size * 3) / side, (lines.length * leading + size * 3) / side], { strong: 0.62 * through(seconds, 0, 0.5) });
       lines.forEach((line, at) => {
         let col = 0;
-        const typed = (seconds - at * 0.14) * pace * 2;
+        const typed = quick ? (seconds - at * 0.5) * 70 : (seconds - at * 0.12) * 48;
         for (const [words, strong, from] of line) {
-          const shown = words.slice(0, Math.max(Math.floor(typed - col), 0));
-          const caught = from !== undefined && seconds >= from;
-          this.write(left + col, top + at * apart, shown, caught ? 1 : strong, caught);
+          const caught = from !== undefined && seconds >= from - (quick ? 0 : 2.4);
+          pen.fillStyle = ink(caught ? 1 : strong, caught);
+          pen.fillText(words.slice(0, Math.max(Math.floor(typed - col), 0)), left + col * letter, top + at * leading);
           col += words.length;
         }
       });
     },
   };
 
-  function ink(letter, col, row, strong, amber) {
-    pen.fillStyle = `rgba(${amber ? COLOURS.amber : COLOURS.bone}, ${clamp(strong).toFixed(2)})`;
-    pen.fillText(letter, col * cellW, row * cellH + cellH * 0.78);
+  // Where to draw squares so none of them blurs into the next.
+  function blurless(left, top, wide, high) {
+    pen.imageSmoothingEnabled = false;
+    return [left * side, top * side, wide * side, high * side];
   }
 
   function measure() {
-    const box = canvas.getBoundingClientRect();
-    if (!box.width || !box.height) return;
     const scale = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(box.width * scale);
-    canvas.height = Math.round(box.height * scale);
+    const room = figure.getBoundingClientRect().width;
+    if (!room) return;
+    cell = room < 480 ? 2 : 3;
+    cells = Math.floor(room / cell);
+    side = cells * cell;
+    scans.clear();
+    canvas.style.width = `${side}px`;
+    canvas.width = Math.round(side * scale);
+    canvas.height = Math.round(side * scale);
     pen.setTransform(scale, 0, 0, scale, 0, 0);
-    const { wide, narrow } = scene.size ?? SIZE;
-    const size = box.width < 480 ? narrow : wide;
-    pen.font = `${size}px ${FONT}`;
-    screen.cols = Math.floor(box.width / pen.measureText('M').width);
-    screen.rows = Math.floor(box.height / (size * LEADING));
-    cellW = box.width / screen.cols;
-    cellH = box.height / screen.rows;
-    ready = raw && scene.fit ? scene.fit(raw, screen.cols, screen.rows) : {};
   }
 
   function paint(seconds) {
-    pen.clearRect(0, 0, canvas.width, canvas.height);
-    scene.draw(screen, ready, seconds);
+    pen.clearRect(0, 0, side, side);
+    scene.draw(view, ready, seconds);
     const words = scene.says(seconds, ready);
     if (says.textContent !== words) says.textContent = words;
   }
@@ -456,16 +582,17 @@ export function shrikeScene() {
     canvas.setAttribute('aria-label', next.label);
     credit.textContent = next.credit;
     says.textContent = '';
-    pen.clearRect(0, 0, canvas.width, canvas.height);
+    pen.clearRect(0, 0, side, side);
+    let files;
     try {
-      const [data] = await Promise.all([next.data ? load(next.data) : null, document.fonts.load(`10px ${FONT}`)]);
-      // Another card was opened, or it was closed, while that was coming.
-      if (asked !== mine || !canvas.offsetWidth) return;
-      raw = data;
+      [files] = await Promise.all([Promise.all(next.files.map(load)), document.fonts.load(`500 10px ${FONT}`)]);
     } catch {
       if (asked === mine) says.textContent = 'The picture didn’t load.';
       return;
     }
+    // Another card was opened, or it was closed, while that was coming.
+    if (asked !== mine || !canvas.offsetWidth) return;
+    ready = next.ready(files);
     measure();
     began = performance.now();
     // With motion turned down: how it ends, and nothing moving.
@@ -477,7 +604,7 @@ export function shrikeScene() {
     if (!scene || !ready || !canvas.offsetWidth) return;
     measure();
     if (still.matches) paint(scene.lasts - 0.01);
-  }).observe(canvas);
+  }).observe(figure);
 
   return { figure, show, stop };
 }
