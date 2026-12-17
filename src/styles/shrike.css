@@ -320,15 +320,6 @@ ul {
   border-top: 1px solid var(--bone-line);
 }
 
-.shrike__spec-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.shrike__spec-status { color: var(--bone-faint); }
-.shrike__spec-status.is-ready { color: var(--amber); }
-
 .shrike__spec-figure {
   margin: 12px 0 2px -0.04em;
   font: 900 44px/1 var(--font-dots);
@@ -433,11 +424,9 @@ ul {
 
   .shrike__title { font-size: clamp(72px, 8.2vw, 132px); }
 
-  /* Wide enough for the longest source, so nothing shifts as it changes. */
   .shrike__readout {
     grid-area: 3 / 2;
     align-self: end;
-    min-width: 34ch;
   }
 }
 

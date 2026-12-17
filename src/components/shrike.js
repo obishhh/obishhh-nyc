@@ -2,68 +2,54 @@ import { h } from '../lib/dom.js';
 import { shrikeDisplay } from './shrike-display.js';
 import { shrikeSpecs } from './shrike-specs.js';
 
-// What it does, in six: what it watches, what it does about it, what the readout says of it, and what a card says when it's opened: the point of it in a line
-// or two, then how it works, from what it looks at to what it does about it. A `Status` row marks the ones still being
-// built: take it off when they're done. Nothing here names a place, a company or a person: keep it so.
+// What it does, in six: what it watches, what it does about it, and what a card says when it's opened: the point of it
+// in a line or two, then how it works, from what it looks at to what it does about it. Nothing here names a place, a
+// company or a person: keep it so.
 const DOES = [
   {
     sees: 'Forests',
     acts: 'Fights bad logging',
-    source: 'satellites, logging maps',
-    status: 'part built',
     lead: 'Every new logging plan gets checked before the first tree falls.',
     rows: [
       ['Input', 'State maps of proposed logging, and federal maps of protected bird habitat.'],
       ['Analysis', 'Lays one over the other. If a plan cuts into habitat, it measures how much.'],
       ['Action', 'Puts a comment on the record. The state answers in writing.'],
       ['Then', 'Keeps watching. It compares satellite images summer to summer, and asks about trees cut outside the lines.'],
-      ['Status', 'Satellites ready. Plan checks in the works.'],
     ],
   },
   {
     sees: 'Oceans',
     acts: 'Reports dark ships',
-    source: 'satellite radar',
-    status: 'in the works',
     lead: 'Some ships don’t say where they are. Satellites see them anyway.',
     rows: [
       ['Input', 'Satellite radar, which sees through cloud and dark, and the positions ships broadcast.'],
       ['Analysis', 'Looks for ships on radar that match no broadcast, and dark streaks that could be oil. Rules out buoys and harbours.'],
       ['Action', 'Reports anything near seabird waters to the marine sanctuary. It says “unidentified”, never “guilty”.'],
-      ['Status', 'In the works.'],
     ],
   },
   {
     sees: 'Skies',
     acts: 'Calls lights out',
-    source: 'weather radar',
-    status: 'in the works',
     lead: 'Millions of birds migrate in the dark. Weather radar can see them go.',
     rows: [
       ['Input', 'Raw weather radar scans, all night, all migration season.'],
       ['Analysis', 'Tells birds from rain, then works out how many are up, how high, and which way they’re headed.'],
       ['Action', 'On the biggest nights, asks bright buildings to go dark and forecasters to spread the word.'],
-      ['Status', 'In the works. Takes off in spring.'],
     ],
   },
   {
     sees: 'Lobbyists',
     acts: 'Tips off reporters',
-    source: 'meeting logs',
-    status: 'in the works',
     lead: 'Before a rule comes out, lobbyists can meet the White House about it. Shrike reads the guest list.',
     rows: [
       ['Input', 'The public log of meetings on rules under review.'],
       ['Analysis', 'Picks out the rules that touch birds, then checks who asked for the meeting and who they work for.'],
       ['Action', 'Tips off reporters: the rule, the date, and who was in the room.'],
-      ['Status', 'In the works.'],
     ],
   },
   {
     sees: 'Polluters',
     acts: 'Demands answers',
-    source: 'EPA records',
-    status: 'ready',
     lead: 'A year of violations and no penalty? Shrike wants to know why.',
     rows: [
       ['Input', 'EPA’s compliance file, every week.'],
@@ -75,8 +61,6 @@ const DOES = [
   {
     sees: 'Laws',
     acts: 'Forces hearings',
-    source: 'Federal Register',
-    status: 'ready',
     lead: 'When a bird is about to lose its protection, anyone can demand a hearing. So Shrike does.',
     rows: [
       ['Input', 'The Federal Register, every day.'],
@@ -87,7 +71,7 @@ const DOES = [
   },
 ];
 
-// What a tile opens, over the page, with the page blurred behind it. One of them, filled in for whichever was asked for.
+// What a line opens, over the page, with the page blurred behind it. One of them, filled in for whichever was asked for.
 function note() {
   const name = h('h2', { class: 'shrike__note-name', id: 'shrike-note-name' });
   const lead = h('p', { class: 'shrike__note-lead' });
@@ -115,9 +99,9 @@ function note() {
 // How long it stays on each line when nobody's pointing at one, in milliseconds.
 const PATROL = 2800;
 
-// Goes down the lines one at a time, over and over, lighting each and giving its particulars to the readout. A line
-// that's pointed at, or tabbed to, holds it there. With motion turned down it stays put until then.
-function patrol(lines, tell, busy) {
+// Goes down the lines one at a time, over and over, lighting each. A line that's pointed at, or tabbed to, holds it
+// there. With motion turned down it stays put until then.
+function patrol(lines, busy) {
   let on = -1;
   let held = false;
   function to(at) {
@@ -125,7 +109,6 @@ function patrol(lines, tell, busy) {
     lines[on]?.classList.remove('is-on');
     lines[at].classList.add('is-on');
     on = at;
-    tell(DOES[at]);
   }
   lines.forEach((line, at) => {
     const hold = () => { held = true; to(at); };
@@ -147,8 +130,6 @@ export function shrike() {
   const bearing = h('span', { class: 'shrike__bearing' }, '000°');
   const card = note();
   const specs = shrikeSpecs();
-  const source = h('span', {});
-  const status = h('span', {});
 
   const lines = DOES.map((does, at) => {
     const line = h('button', { class: 'shrike__order', type: 'button', 'aria-haspopup': 'dialog' },
@@ -159,7 +140,7 @@ export function shrike() {
     line.addEventListener('click', () => card.open(does, at));
     return line;
   });
-  patrol(lines, (does) => { source.textContent = does.source; status.textContent = does.status; }, () => card.dialog.open || specs.dialog.open);
+  patrol(lines, () => card.dialog.open || specs.dialog.open);
 
   return h('main', { class: 'shrike' },
     shrikeDisplay({ stage, onTurn: (degrees) => (bearing.textContent = `${String(Math.round(degrees) % 360).padStart(3, '0')}°`) }),
@@ -174,8 +155,6 @@ export function shrike() {
     ),
     specs.button,
     h('footer', { class: 'shrike__readout' },
-      h('p', { 'aria-hidden': 'true' }, h('span', { class: 'shrike__key' }, 'source'), source),
-      h('p', { 'aria-hidden': 'true' }, h('span', { class: 'shrike__key' }, 'status'), status),
       h('p', {}, h('span', { class: 'shrike__key' }, 'subject'), 'Lanius ludovicianus'),
       h('p', {}, h('span', { class: 'shrike__key' }, 'bearing'), bearing),
     ),
