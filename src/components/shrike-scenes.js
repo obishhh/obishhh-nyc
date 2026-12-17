@@ -20,6 +20,8 @@ const UNLIT = '92, 89, 82';
 const clamp = (value, low = 0, high = 1) => Math.min(Math.max(value, low), high);
 // How far through a stretch of seconds it is, from 0 to 1.
 const through = (seconds, from, to) => clamp((seconds - from) / (to - from));
+// The same, setting off and stopping gently.
+const smooth = (part) => part * part * (3 - 2 * part);
 // The last of [from second, words] that has come round.
 const said = (seconds, lines) => lines.findLast(([from]) => seconds >= from)[1];
 const bar = (length) => BLOCK.repeat(length);
@@ -214,20 +216,20 @@ const SCENES = {
   // Weather radar through one evening: a storm, then something else all round it, which of them is birds, and how many.
   Skies: {
     files: ['night.webp', 'night-rain.webp', 'night-near.webp', 'night.json'],
-    lasts: 22.5,
+    lasts: 23,
     label: 'Weather radar on a September evening. One rainstorm before sunset, then the whole sky fills. Up close the storm’s echoes all match and the rest don’t, because the rest is birds: 385 over each square kilometer, flying south.',
     credit: 'Real scans from one radar in the Midwest, September 2026. NOAA.',
     ready: ([strip, rain, near, night]) => ({ strip, rain, near, night }),
     // The evening runs till the birds are up, waits while they're told from the rain, and runs on.
-    at: ({ frames, sorted }, seconds) => sorted * through(seconds, 4, 8) + (frames.length - 1 - sorted) * through(seconds, 16.6, 19.6),
+    at: ({ frames, sorted }, seconds) => sorted * through(seconds, 4, 8) + (frames.length - 1 - sorted) * through(seconds, 17, 20),
     draw(view, { strip, rain, near, night }, seconds) {
       const { frames, sorted } = night;
       const point = this.at(night, seconds);
       const now = Math.floor(point);
       const next = Math.min(now + 1, frames.length - 1);
       const scanned = through(seconds, 8.2, 9.4);
-      const told = through(seconds, 13.2, 14);
-      const counted = through(seconds, 16.4, 17);
+      const told = through(seconds, 13.8, 14.6);
+      const counted = through(seconds, 17, 17.6);
       const wide = 0.9;
       const at = view.snap([(1 - wide) / 2, 0, wide, wide]);
       const on = ([x, y]) => [at[0] + x * at[2], at[1] + y * at[3]];
@@ -246,22 +248,24 @@ const SCENES = {
         view.label(storm[0], storm[1] + storm[3] + 0.015, 'RAIN', { strong: named });
       }
 
-      // The two of them up close: how alike each one's echoes are.
-      const away = 1 - through(seconds, 16, 16.5);
-      [['rain', 0, 0.73, 9.6, 'RAIN: ALL ALIKE'], ['birds', 1, 0.04, 12.4, 'BIRDS: ALL DIFFERENT']].forEach(([which, order, left, from, words]) => {
-        const strong = through(seconds, from, from + 0.5) * away;
+      // The two of them up close: a square is picked out of each, comes away and grows, and turns from how strong its
+      // echoes are into how alike they are.
+      const away = 1 - through(seconds, 16.6, 17.1);
+      [['rain', 0, 0.73, 9.4, 'RAIN: ALL ALIKE'], ['birds', 1, 0.04, 12.4, 'BIRDS: ALL DIFFERENT']].forEach(([which, order, left, from, words]) => {
+        const strong = through(seconds, from, from + 0.3) * away;
         if (!strong) return;
         const amber = which === 'birds';
         const [x, y, across] = night.near[which];
-        const part = [...on([x, y]), across * at[2], across * at[3]];
-        const top = 0.71;
-        const size = 0.23;
-        view.brackets(part, { strong, amber });
-        // From the corner nearest it, to the near-side corner of the close-up.
-        view.line([view.corner(part[0] + (amber ? 0 : part[2]), part[1] + part[3]), view.corner(left + (amber ? 0 : size), top)], { strong: 0.6 * strong, amber, edged: true });
-        view.picture(near, { strong, cut: [order * 24, 0, 24, 24], at: [left, top, size, size], sharp: true });
-        view.brackets([left, top, size, size], { strong, amber });
-        view.label(left, top + size + 0.015, words, { strong, amber });
+        const grown = smooth(through(seconds, from + 0.6, from + 1.7));
+        const turned = through(seconds, from + 1.1, from + 1.9);
+        const there = [...on([x, y]), across * at[2], across * at[3]];
+        const here = [left, 0.71, 0.23, 0.23].map((to, each) => there[each] + (to - there[each]) * grown);
+        if (grown) {
+          view.picture(strip, { strong, cut: [x * 400, (now + y) * 400, 24, 24], at: here, sharp: true });
+          view.picture(near, { strong: strong * turned, cut: [order * 24, 0, 24, 24], at: here, sharp: true });
+        }
+        view.brackets(here, { strong, amber });
+        view.label(left, 0.955, words, { strong: strong * turned, amber });
       });
 
       const scan = Math.round(point);
@@ -278,10 +282,10 @@ const SCENES = {
       [0, 'The view from a weather radar, before sunset. That patch is rain.'],
       [4, 'Then it gets dark, and something fills the whole sky.'],
       [8, 'More rain? Shrike looks closer.'],
-      [9.8, 'Raindrops all look alike to radar.'],
-      [12.6, 'These don’t match at all. They’re birds, setting off south.'],
-      [16.6, 'It counts them, all evening.'],
-      [19.8, 'It’s a big night, so Shrike asks buildings to go dark.'],
+      [10.2, 'Raindrops all look alike to radar.'],
+      [13.2, 'These don’t match at all. They’re birds, setting off south.'],
+      [17, 'It counts them, all evening.'],
+      [20.2, 'It’s a big night, so Shrike asks buildings to go dark.'],
     ]),
   },
 
@@ -552,16 +556,10 @@ export function shrikeScene({ onPlay } = {}) {
       pen.fillStyle = ink(strong, true);
       pen.fill('evenodd');
     },
-    // `edged` sets it off from a bright picture.
-    line(points, { strong = 1, amber = false, edged = false } = {}) {
+    line(points, { strong = 1, amber = false } = {}) {
       if (!strong) return;
       pen.beginPath();
       trace(points);
-      if (edged) {
-        pen.strokeStyle = `rgba(${NIGHT}, 0.75)`;
-        pen.lineWidth = 3.5;
-        pen.stroke();
-      }
       pen.strokeStyle = ink(strong, amber);
       pen.lineWidth = 1;
       pen.stroke();
