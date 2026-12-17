@@ -9,7 +9,7 @@ const DOES = [
   {
     sees: 'Forests',
     acts: 'Fights bad logging',
-    lead: 'Checks new logging plans against protected bird habitat, and monitors logging by satellite.',
+    lead: 'Objects to logging in protected bird habitat, and uses satellites to flag cutting outside approved areas.',
     rows: [
       ['Input', 'Proposed logging, and protected bird habitat.'],
       ['Analysis', 'Lays one map over the other and measures the overlap.'],
@@ -20,7 +20,7 @@ const DOES = [
   {
     sees: 'Oceans',
     acts: 'Reports dark ships',
-    lead: 'Looks for possible oil slicks near seabird waters, and ships that aren’t broadcasting their position.',
+    lead: 'Finds possible oil slicks and untracked ships near seabird waters, and reports them to the marine sanctuary.',
     rows: [
       ['Input', 'Satellite radar, and the positions ships broadcast.'],
       ['Analysis', 'Finds ships that match no broadcast, and possible oil slicks.'],
@@ -30,7 +30,7 @@ const DOES = [
   {
     sees: 'Skies',
     acts: 'Calls lights out',
-    lead: 'Tracks migrating birds on weather radar, and asks for lights out on the busiest nights.',
+    lead: 'Tracks migrating birds on weather radar, and asks buildings to turn off their lights on the busiest nights.',
     rows: [
       ['Input', 'Raw weather radar, every night of migration season.'],
       ['Analysis', 'Tells birds from rain. Counts how many, how high, which way.'],
@@ -40,7 +40,7 @@ const DOES = [
   {
     sees: 'Lobbyists',
     acts: 'Tips off reporters',
-    lead: 'Tracks who meets with the White House about rules that affect birds.',
+    lead: 'Tracks who meets with the White House about rules that affect birds, and tips off reporters.',
     rows: [
       ['Input', 'The public log of White House meetings.'],
       ['Analysis', 'Finds the ones about birds, and who asked for them.'],
@@ -50,7 +50,7 @@ const DOES = [
   {
     sees: 'Polluters',
     acts: 'Demands answers',
-    lead: 'Asks why long-term polluters haven’t been penalized.',
+    lead: 'Asks regulators why long-term polluters haven’t been penalized, and tips off reporters if they don’t answer.',
     rows: [
       ['Input', 'EPA’s compliance file, every week.'],
       ['Analysis', 'Finds serious, long-running violations with no formal action.'],
@@ -61,7 +61,7 @@ const DOES = [
   {
     sees: 'Laws',
     acts: 'Forces hearings',
-    lead: 'Requests a public hearing when a bird could lose legal protection.',
+    lead: 'Watches for plans to weaken protections for birds, and requests public hearings on them.',
     rows: [
       ['Input', 'The Federal Register, every day.'],
       ['Analysis', 'Spots plans to weaken a bird’s protection or shrink its habitat.'],
