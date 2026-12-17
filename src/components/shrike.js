@@ -1,5 +1,6 @@
 import { h } from '../lib/dom.js';
 import { shrikeDisplay } from './shrike-display.js';
+import { shrikeScene } from './shrike-scenes.js';
 import { shrikeSpecs } from './shrike-specs.js';
 
 // What it does, in six: what it watches, what it does about it, and what a card says when it's opened: the point of it
@@ -79,8 +80,9 @@ function note() {
   const lead = h('p', { class: 'shrike__note-lead' });
   const rows = h('dl', { class: 'shrike__note-rows' });
   const shut = h('button', { class: 'shrike__note-shut', type: 'button', 'aria-label': 'Close' }, 'esc');
+  const scene = shrikeScene();
   const card = h('article', { class: 'shrike__note-card' }, shut, name, lead, rows);
-  const dialog = h('dialog', { class: 'shrike__note shrike__note--steps', 'aria-labelledby': 'shrike-note-name' }, back, card, on);
+  const dialog = h('dialog', { class: 'shrike__note shrike__note--steps', 'aria-labelledby': 'shrike-note-name' }, back, card, scene.figure, on);
   shut.autofocus = true; // or it'd open on the chevron
   shut.addEventListener('click', () => dialog.close());
   // A click on the blur, not the words, puts it away.
@@ -106,15 +108,22 @@ function note() {
     show(at);
   }
 
-  back.addEventListener('click', () => show(shown - 1));
-  on.addEventListener('click', () => show(shown + 1));
+  function turn(by) {
+    show(shown + by);
+    scene.show(DOES[shown].sees);
+  }
+
+  back.addEventListener('click', () => turn(-1));
+  on.addEventListener('click', () => turn(1));
+  // It says it's closed a moment after: by then it could be open again.
+  dialog.addEventListener('close', () => dialog.open || scene.stop());
   dialog.addEventListener('keydown', (event) => {
     // Up and down still scroll when there's more card than screen.
     const scrolls = dialog.scrollHeight > dialog.clientHeight;
     const step = { ArrowLeft: -1, ArrowRight: 1, ...(!scrolls && { ArrowUp: -1, ArrowDown: 1 }) }[event.key];
     if (!step) return;
     event.preventDefault();
-    show(shown + step);
+    turn(step);
   });
   addEventListener('resize', () => dialog.open && level());
 
@@ -122,6 +131,7 @@ function note() {
     show(at);
     dialog.showModal();
     level();
+    scene.show(DOES[shown].sees);
   }
 
   return { dialog, open };

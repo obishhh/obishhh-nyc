@@ -222,6 +222,50 @@ ul {
   gap: 22px;
 }
 
+/* With room for both: the card on the left, and what it looks like at work on the right. */
+@media (min-width: 900px) {
+  .shrike__note--steps[open] {
+    grid-template: auto auto auto / minmax(0, 400px) minmax(0, min(620px, 78vh));
+    place-content: safe center;
+    column-gap: clamp(40px, 6vw, 96px);
+  }
+
+  .shrike__note--steps > * { grid-column: 1; }
+
+  .shrike__note--steps > .shrike__scene {
+    grid-area: 1 / 2 / 4 / 3;
+  }
+
+  .shrike__note--steps[open] .shrike__note-card { animation-name: shrike-card-aside; }
+}
+
+/* What the card talks about, happening, and a line under it to say what that is. */
+.shrike__scene {
+  width: min(480px, 100%);
+  margin: 0;
+  animation: shrike-note-in 0.5s 0.12s ease-out backwards;
+}
+
+@media (min-width: 900px) {
+  .shrike__scene { width: 100%; }
+}
+
+.shrike__scene-screen {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.shrike__scene-says {
+  min-height: 3.1em;
+  margin-top: 14px;
+}
+
+.shrike__scene-credit {
+  color: var(--bone-faint);
+  font-size: 10px;
+}
+
 .shrike__note-step {
   display: grid;
   place-items: center;
@@ -469,6 +513,10 @@ ul {
   }
 }
 
+@keyframes shrike-card-aside {
+  from { opacity: 0; transform: translateX(14vw); }
+}
+
 @keyframes shrike-note-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -482,6 +530,7 @@ ul {
 @media (prefers-reduced-motion: reduce) {
   .shrike__note[open],
   .shrike__note[open] .shrike__note-card,
+  .shrike__scene,
   .shrike__note[open] .shrike__specs { animation: none; }
 
   .shrike__specs-open,
