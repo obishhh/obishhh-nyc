@@ -9,7 +9,7 @@ const DOES = [
   {
     sees: 'Forests',
     acts: 'Fights bad logging',
-    lead: 'Every new logging plan gets checked before the first tree falls.',
+    lead: 'Checks every new logging plan against protected bird habitat.',
     rows: [
       ['Input', 'Proposed logging, and protected bird habitat.'],
       ['Analysis', 'Lays one map over the other and measures the overlap.'],
@@ -20,7 +20,7 @@ const DOES = [
   {
     sees: 'Oceans',
     acts: 'Reports dark ships',
-    lead: 'Some ships don’t say where they are. Satellites see them anyway.',
+    lead: 'Finds ships near seabird waters that aren’t broadcasting their position.',
     rows: [
       ['Input', 'Satellite radar, and the positions ships broadcast.'],
       ['Analysis', 'Finds ships that match no broadcast, and possible oil slicks.'],
@@ -30,7 +30,7 @@ const DOES = [
   {
     sees: 'Skies',
     acts: 'Calls lights out',
-    lead: 'Millions of birds migrate in the dark. Weather radar can see them go.',
+    lead: 'Tracks migrating birds on weather radar, and asks for lights out on the busiest nights.',
     rows: [
       ['Input', 'Raw weather radar, every night of migration season.'],
       ['Analysis', 'Tells birds from rain. Counts how many, how high, which way.'],
@@ -40,7 +40,7 @@ const DOES = [
   {
     sees: 'Lobbyists',
     acts: 'Tips off reporters',
-    lead: 'Before a rule comes out, lobbyists can meet the White House about it. Shrike reads the guest list.',
+    lead: 'Tracks who meets with the White House about rules that affect birds.',
     rows: [
       ['Input', 'The public log of White House meetings.'],
       ['Analysis', 'Finds the ones about birds, and who asked for them.'],
@@ -50,7 +50,7 @@ const DOES = [
   {
     sees: 'Polluters',
     acts: 'Demands answers',
-    lead: 'A year of violations and no penalty? Shrike wants to know why.',
+    lead: 'Asks why long-term polluters haven’t been penalized.',
     rows: [
       ['Input', 'EPA’s compliance file, every week.'],
       ['Analysis', 'Finds serious, long-running violations with no formal action.'],
@@ -61,7 +61,7 @@ const DOES = [
   {
     sees: 'Laws',
     acts: 'Forces hearings',
-    lead: 'When a bird is about to lose its protection, anyone can demand a hearing. So Shrike does.',
+    lead: 'Requests a public hearing when a bird could lose legal protection.',
     rows: [
       ['Input', 'The Federal Register, every day.'],
       ['Analysis', 'Spots plans to weaken a bird’s protection or shrink its habitat.'],
