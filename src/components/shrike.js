@@ -14,7 +14,7 @@ const DOES = [
       ['Input', 'State maps of proposed logging, and federal maps of protected bird habitat.'],
       ['Analysis', 'Lays one over the other. If a plan cuts into habitat, it measures how much.'],
       ['Action', 'Puts a comment on the record. The state answers in writing.'],
-      ['Then', 'Keeps watching. It compares satellite images summer to summer, and asks about trees cut outside the lines.'],
+      ['Then', 'Keeps watching. It compares satellite images every season, and asks about trees cut outside the lines.'],
     ],
   },
   {

@@ -8,7 +8,7 @@ const SPECS = [
     name: 'Tree cover from orbit',
     figure: '10 m',
     of: 'per pixel',
-    how: 'Living leaves shine in infrared. Cut them down and they go dark. It compares one summer with the next and maps what’s gone.',
+    how: 'Living leaves shine in infrared. Cut them down and they go dark. It compares each season with the same season before the logging and maps what’s gone.',
     kit: ['Sentinel-2', 'NDVI', 'half-hectare minimum'],
   },
   {
