@@ -27,9 +27,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, p, ol { margin: 0; }
+h1, h2, p, ol, ul { margin: 0; }
 
-ol {
+ol,
+ul {
   padding: 0;
   list-style: none;
 }
@@ -86,67 +87,75 @@ ol {
   gap: 22px;
 }
 
-.shrike__tiles {
-  display: grid;
-  gap: 0;
-}
+/* What it sees, and what it does about it: a line each, no boxes. */
+.shrike__heads { display: none; }
 
-/* A tile is a rule and a few words hanging off it: no box. It opens a card with the rest. */
-.shrike__tile {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 1.1em;
+.shrike__order {
+  display: grid;
+  grid-template-columns: 10.5ch 5ch 1fr;
   width: 100%;
-  padding: 10px 0 12px;
+  padding: 12px 0;
   border: 0;
   border-top: 1px solid var(--bone-line);
   background: none;
   color: inherit;
   font: inherit;
+  font-size: min(16px, (100vw - 40px) / 20);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: opacity 0.15s;
 }
 
-.shrike__tile:hover,
-.shrike__tile:focus-visible { border-top-color: var(--bone); }
+.shrike__order-sees { color: var(--bone-dim); }
 
-.shrike__tile:focus-visible,
+/* The wire between them. When a line's turn comes, amber runs along it. */
+.shrike__order-arrow {
+  position: relative;
+  align-self: center;
+  height: 1px;
+  margin: 0 1.2ch 0 0;
+  background: linear-gradient(var(--amber) 0 0) 0 / 0% 100% no-repeat var(--bone-line);
+}
+
+.shrike__order-arrow::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 5px;
+  height: 5px;
+  background: var(--bone-faint);
+  transition: background-color 0.1s;
+}
+
+.shrike__order.is-on .shrike__order-arrow {
+  background-size: 100% 100%;
+  transition: background-size 0.55s ease-in;
+}
+
+.shrike__order.is-on .shrike__order-arrow::after {
+  background: var(--amber);
+  transition-delay: 0.5s;
+}
+
+.shrike__order-sees,
+.shrike__order-acts { transition: color 0.2s; }
+
+.shrike__order-acts { color: var(--bone-dim); }
+.shrike__order.is-on .shrike__order-sees { color: var(--bone); }
+
+.shrike__order.is-on .shrike__order-acts {
+  color: var(--bone);
+  transition-delay: 0.5s;
+}
+
+.shrike__order:focus-visible,
 .shrike__note-shut:focus-visible {
   outline: 1px solid var(--amber);
   outline-offset: 4px;
 }
 
-.shrike__tile-number { color: var(--amber); }
-
-.shrike__tile-name {
-  font-weight: 500;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-/* The rest of the phrase, on a line of its own under the word. */
-.shrike__tile-rest {
-  order: 1;
-  flex-basis: 100%;
-  color: var(--bone-faint);
-}
-
-.shrike__tile-more {
-  margin-left: auto;
-  color: var(--bone-faint);
-  transition: color 0.15s, transform 0.15s;
-}
-
-.shrike__tile:hover .shrike__tile-more,
-.shrike__tile:focus-visible .shrike__tile-more {
-  color: var(--amber);
-  transform: rotate(90deg);
-}
-
-/* What a tile opens: the page goes soft and dim behind it, and the bird carries on. No box: the words sit straight
+/* What a line opens: the page goes soft and dim behind it, and the bird carries on. No box: the words sit straight
    on the blur. The dialog blurs the page itself, rather than its backdrop, which Safari won't fade. */
 .shrike__note {
   position: fixed;
@@ -216,7 +225,7 @@ ol {
   line-height: 1.55;
 }
 
-/* Each thing it does: the verb, and what it's done to. */
+/* How it works, a step at a time: the step, and what happens in it. */
 .shrike__note-rows {
   display: grid;
   gap: 9px;
@@ -234,6 +243,117 @@ ol {
 .shrike__note-row dd {
   margin: 0;
   color: var(--bone-dim);
+}
+
+/* The way in to the specs: four corners, like a viewfinder's, that run together into a frame when it's pointed at. */
+.shrike__specs-open {
+  --edge: var(--bone-dim);
+  --along: 7px;
+
+  position: relative;
+  justify-self: start;
+  align-self: flex-start;
+  padding: 9px 16px;
+  border: 0;
+  background:
+    linear-gradient(var(--edge) 0 0),
+    linear-gradient(var(--edge) 0 0),
+    linear-gradient(var(--edge) 0 0),
+    linear-gradient(var(--edge) 0 0),
+    linear-gradient(var(--edge) 0 0),
+    linear-gradient(var(--edge) 0 0),
+    linear-gradient(var(--edge) 0 0),
+    linear-gradient(var(--edge) 0 0);
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  background-size: var(--along) 1px, 1px var(--along);
+  background-repeat: no-repeat;
+  color: var(--bone);
+  font: inherit;
+  cursor: pointer;
+  transition: background-size 0.25s ease-out, color 0.15s;
+}
+
+.shrike__specs-open:focus-visible {
+  outline: 1px solid var(--amber);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .shrike__specs-open:hover {
+    --edge: var(--amber);
+    --along: 50%;
+
+    color: var(--amber);
+  }
+}
+
+/* The specs: hairlines and figures in the title's dots, three across when there's room. */
+.shrike__specs {
+  position: relative;
+  width: min(1040px, 100%);
+}
+
+.shrike__note[open] .shrike__specs { animation: shrike-card-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+/* It scrolls on a phone, so the way out stays in reach. */
+.shrike__specs .shrike__note-shut {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  float: right;
+  padding: 6px 8px;
+  margin-right: -8px;
+  background: var(--night);
+}
+
+.shrike__specs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 26px 32px;
+  margin-top: 20px;
+}
+
+.shrike__spec {
+  display: flex;
+  flex-direction: column;
+  padding-top: 10px;
+  border-top: 1px solid var(--bone-line);
+}
+
+.shrike__spec-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shrike__spec-status { color: var(--bone-faint); }
+.shrike__spec-status.is-ready { color: var(--amber); }
+
+.shrike__spec-figure {
+  margin: 12px 0 2px -0.04em;
+  font: 900 44px/1 var(--font-dots);
+  letter-spacing: -0.02em;
+}
+
+.shrike__spec-of { color: var(--bone-faint); }
+
+.shrike__spec-how {
+  margin: 10px 0 8px;
+  color: var(--bone-dim);
+}
+
+.shrike__spec-kit {
+  margin-top: auto;
+  color: var(--bone-faint);
+  font-size: 11px;
+}
+
+.shrike__specs-from {
+  margin-top: 24px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bone-line);
+  color: var(--bone-faint);
+  font-size: 11px;
 }
 
 .shrike__readout {
@@ -260,27 +380,50 @@ ol {
   }
 
   .shrike__does {
-    grid-area: 1 / 1 / 2 / -1;
+    /* How big the lines are set, in pixels. */
+    --order: 20;
+
+    grid-area: 1 / 1;
+    align-content: start;
+    gap: 0;
   }
 
-  /* The five of them, in a row across the middle of the top. */
-  .shrike__tiles {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 28px;
-    align-items: start;
-    width: min(100%, 920px);
-    margin: 0 auto;
+  .shrike__heads,
+  .shrike__order {
+    display: grid;
+    grid-template-columns: 11ch 8ch max-content;
+    gap: 0;
+    width: max-content;
   }
 
-  /* The bird gets the middle and runs on down between the name and the readout. */
+  .shrike__heads {
+    grid-template-columns: calc(19 * 1ch * var(--order) / 11) max-content;
+    padding-bottom: 10px;
+    color: var(--bone-faint);
+    font-size: 11px;
+  }
+
+  .shrike__order {
+    padding: 6px 0;
+    border: 0;
+    font-size: calc(var(--order) * 1px);
+  }
+
+  /* The bird has the right of the page, top to bottom. */
   .shrike__stage {
-    grid-area: 2 / 1 / 4 / -1;
-    justify-self: center;
-    width: 56%;
+    grid-area: 1 / 1 / 4 / -1;
+    justify-self: end;
+    width: 46%;
     height: auto;
     min-height: 0;
     max-height: none;
-    margin: 12px 0 0 20%;
+    margin: 4vh 0 3vh;
+  }
+
+  .shrike__specs-open {
+    grid-area: 1 / 2;
+    justify-self: end;
+    align-self: start;
   }
 
   .shrike__name {
@@ -290,9 +433,11 @@ ol {
 
   .shrike__title { font-size: clamp(72px, 8.2vw, 132px); }
 
+  /* Wide enough for the longest source, so nothing shifts as it changes. */
   .shrike__readout {
     grid-area: 3 / 2;
     align-self: end;
+    min-width: 34ch;
   }
 }
 
@@ -308,5 +453,9 @@ ol {
 
 @media (prefers-reduced-motion: reduce) {
   .shrike__note[open],
-  .shrike__note[open] .shrike__note-card { animation: none; }
+  .shrike__note[open] .shrike__note-card,
+  .shrike__note[open] .shrike__specs { animation: none; }
+
+  .shrike__specs-open,
+  .shrike__order.is-on .shrike__order-arrow { transition: none; }
 }
