@@ -9,7 +9,7 @@ const DOES = [
   {
     sees: 'Forests',
     acts: 'Fights bad logging',
-    lead: 'Checks every new logging plan against protected bird habitat.',
+    lead: 'Checks new logging plans against protected bird habitat, and monitors logging by satellite.',
     rows: [
       ['Input', 'Proposed logging, and protected bird habitat.'],
       ['Analysis', 'Lays one map over the other and measures the overlap.'],
