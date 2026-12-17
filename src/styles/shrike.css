@@ -216,6 +216,45 @@ ul {
   vertical-align: 0.5em;
 }
 
+/* The way to the one before, above the card, and to the next, below it. */
+.shrike__note--steps[open] {
+  align-content: safe center;
+  gap: 22px;
+}
+
+.shrike__note-step {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bone-dim);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.shrike__note-step::before {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-6px) rotate(45deg);
+}
+
+.shrike__note-step.is-back::before { transform: translateY(6px) rotate(225deg); }
+
+.shrike__note-step:focus-visible {
+  outline: 1px solid var(--amber);
+  outline-offset: -4px;
+}
+
+@media (hover: hover) {
+  .shrike__note-step:hover { color: var(--amber); }
+}
+
 .shrike__note-rest { color: var(--bone-faint); }
 
 /* What it does, in a sentence: the one thing to read if nothing else. */

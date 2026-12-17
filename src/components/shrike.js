@@ -73,24 +73,55 @@ const DOES = [
 
 // What a line opens, over the page, with the page blurred behind it. One of them, filled in for whichever was asked for.
 function note() {
-  const name = h('h2', { class: 'shrike__note-name', id: 'shrike-note-name' });
+  const name = h('h2', { class: 'shrike__note-name', id: 'shrike-note-name', 'aria-live': 'polite' });
+  const back = h('button', { class: 'shrike__note-step is-back', type: 'button', 'aria-label': 'Previous' });
+  const on = h('button', { class: 'shrike__note-step', type: 'button', 'aria-label': 'Next' });
   const lead = h('p', { class: 'shrike__note-lead' });
   const rows = h('dl', { class: 'shrike__note-rows' });
   const shut = h('button', { class: 'shrike__note-shut', type: 'button', 'aria-label': 'Close' }, 'esc');
-  const dialog = h('dialog', { class: 'shrike__note', 'aria-labelledby': 'shrike-note-name' },
-    h('article', { class: 'shrike__note-card' }, shut, name, lead, rows),
-  );
+  const card = h('article', { class: 'shrike__note-card' }, shut, name, lead, rows);
+  const dialog = h('dialog', { class: 'shrike__note shrike__note--steps', 'aria-labelledby': 'shrike-note-name' }, back, card, on);
+  shut.autofocus = true; // or it'd open on the chevron
   shut.addEventListener('click', () => dialog.close());
   // A click on the blur, not the words, puts it away.
   dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
 
   const row = ([does, what]) => h('div', { class: 'shrike__note-row' }, h('dt', {}, does), h('dd', {}, what));
 
-  function open(does, at) {
-    name.replaceChildren(h('span', { class: 'shrike__note-number' }, `0${at + 1}`), does.sees);
+  let shown = 0;
+  function show(at) {
+    shown = (at + DOES.length) % DOES.length;
+    const does = DOES[shown];
+    name.replaceChildren(h('span', { class: 'shrike__note-number' }, `0${shown + 1}`), does.sees);
     lead.textContent = does.lead;
     rows.replaceChildren(...does.rows.map(row));
+  }
+
+  // Every card gets the height of the tallest, so the chevrons stay under the pointer from one to the next.
+  function level() {
+    const at = shown;
+    card.style.minHeight = '';
+    const tallest = Math.max(...DOES.map((_, each) => { show(each); return card.offsetHeight; }));
+    card.style.minHeight = `${tallest}px`;
+    show(at);
+  }
+
+  back.addEventListener('click', () => show(shown - 1));
+  on.addEventListener('click', () => show(shown + 1));
+  dialog.addEventListener('keydown', (event) => {
+    // Up and down still scroll when there's more card than screen.
+    const scrolls = dialog.scrollHeight > dialog.clientHeight;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ...(!scrolls && { ArrowUp: -1, ArrowDown: 1 }) }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    show(shown + step);
+  });
+  addEventListener('resize', () => dialog.open && level());
+
+  function open(at) {
+    show(at);
     dialog.showModal();
+    level();
   }
 
   return { dialog, open };
@@ -137,7 +168,7 @@ export function shrike() {
       h('span', { class: 'shrike__order-arrow', 'aria-hidden': 'true' }),
       h('span', { class: 'shrike__order-acts' }, does.acts),
     );
-    line.addEventListener('click', () => card.open(does, at));
+    line.addEventListener('click', () => card.open(at));
     return line;
   });
   patrol(lines, () => card.dialog.open || specs.dialog.open);
