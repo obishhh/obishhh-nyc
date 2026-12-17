@@ -116,7 +116,7 @@ function details() {
     });
     steps.forEach((step, each) => step.classList.toggle('is-on', each === to));
     const last = to === DOES.length - 1;
-    next.replaceChildren(...(last ? ['Done'] : [h('span', { class: 'shrike__button-aside' }, 'Next'), DOES[to + 1].sees, h('span', { 'aria-hidden': 'true' }, '→')]));
+    next.replaceChildren(...(last ? ['Done'] : [h('span', { class: 'shrike__button-aside' }, 'Next:'), DOES[to + 1].sees, h('span', { 'aria-hidden': 'true' }, '→')]));
     next.classList.remove('is-ready');
     if (!to && document.activeElement === back) next.focus();
     back.classList.toggle('is-away', !to);
