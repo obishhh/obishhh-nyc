@@ -71,11 +71,11 @@ const SPECS = [
 
 // The button, and what it opens over the page.
 export function shrikeSpecs() {
-  const shut = h('button', { class: 'shrike__note-shut', type: 'button', 'aria-label': 'Close' }, 'esc');
-  const dialog = h('dialog', { class: 'shrike__note', 'aria-labelledby': 'shrike-specs-name' },
+  const shut = h('button', { class: 'shrike__shut', type: 'button', 'aria-label': 'Close' }, 'esc');
+  const dialog = h('dialog', { class: 'shrike__over', 'aria-labelledby': 'shrike-specs-name' },
     h('article', { class: 'shrike__specs' },
       shut,
-      h('h2', { class: 'shrike__note-name', id: 'shrike-specs-name' }, 'Specs'),
+      h('h2', { class: 'shrike__specs-name', id: 'shrike-specs-name' }, 'Specs'),
       h('ul', { class: 'shrike__specs-grid' }, SPECS.map((spec) => h('li', { class: 'shrike__spec' },
         h('p', {}, spec.name),
         h('p', { class: 'shrike__spec-figure' }, spec.figure),
@@ -87,10 +87,10 @@ export function shrikeSpecs() {
     ),
   );
   shut.addEventListener('click', () => dialog.close());
-  // A click on the blur, not the words, puts it away.
+  // A click beside the words, not on them, puts it away.
   dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
 
-  const button = h('button', { class: 'shrike__specs-open', type: 'button', 'aria-haspopup': 'dialog' }, 'Specs');
+  const button = h('button', { class: 'shrike__button', type: 'button', 'aria-haspopup': 'dialog' }, 'Specs');
   button.addEventListener('click', () => {
     dialog.showModal();
     dialog.scrollTop = 0;

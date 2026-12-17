@@ -3,13 +3,11 @@ import { shrikeDisplay } from './shrike-display.js';
 import { shrikeScene } from './shrike-scenes.js';
 import { shrikeSpecs } from './shrike-specs.js';
 
-// What it does, in six: what it watches, what it does about it, and what a card says when it's opened: the point of it
-// in a line or two, then how it works, from what it looks at to what it does about it. Nothing here names a place, a
-// company or a person: keep it so.
+// What it does, in six: what it watches, the point of it in a line or two, then how it works, from what it looks at to
+// what it does about it. Nothing here names a place, a company or a person: keep it so.
 const DOES = [
   {
     sees: 'Forests',
-    acts: 'Fights bad logging',
     lead: 'Objects to logging in protected bird habitat, and uses satellites to flag cutting outside approved areas.',
     rows: [
       ['Input', 'Proposed logging, and protected bird habitat.'],
@@ -20,7 +18,6 @@ const DOES = [
   },
   {
     sees: 'Oceans',
-    acts: 'Reports dark ships',
     lead: 'Finds possible oil slicks and untracked ships near seabird waters, and reports them to the marine sanctuary.',
     rows: [
       ['Input', 'Satellite radar, and the positions ships broadcast.'],
@@ -30,7 +27,6 @@ const DOES = [
   },
   {
     sees: 'Skies',
-    acts: 'Calls lights out',
     lead: 'Tracks migrating birds on weather radar, and asks buildings to turn off their lights on the busiest nights.',
     rows: [
       ['Input', 'Raw weather radar, every night of migration season.'],
@@ -40,7 +36,6 @@ const DOES = [
   },
   {
     sees: 'Lobbyists',
-    acts: 'Tips off reporters',
     lead: 'Tracks who meets with the White House about rules that affect birds, and tips off reporters.',
     rows: [
       ['Input', 'The public log of White House meetings.'],
@@ -50,7 +45,6 @@ const DOES = [
   },
   {
     sees: 'Polluters',
-    acts: 'Demands answers',
     lead: 'Asks regulators why long-term polluters haven’t been penalized, and tips off reporters if they don’t answer.',
     rows: [
       ['Input', 'EPA’s compliance file, every week.'],
@@ -61,7 +55,6 @@ const DOES = [
   },
   {
     sees: 'Laws',
-    acts: 'Forces hearings',
     lead: 'Watches for plans to weaken protections for birds, and requests public hearings on them.',
     rows: [
       ['Input', 'The Federal Register, every day.'],
@@ -72,134 +65,97 @@ const DOES = [
   },
 ];
 
-// What a line opens, over the page, with the page blurred behind it. One of them, filled in for whichever was asked for.
-function note() {
-  const name = h('h2', { class: 'shrike__note-name', id: 'shrike-note-name', 'aria-live': 'polite' });
-  const back = h('button', { class: 'shrike__note-step is-back', type: 'button', 'aria-label': 'Previous' });
-  const on = h('button', { class: 'shrike__note-step', type: 'button', 'aria-label': 'Next' });
-  const lead = h('p', { class: 'shrike__note-lead' });
-  const rows = h('dl', { class: 'shrike__note-rows' });
-  const shut = h('button', { class: 'shrike__note-shut', type: 'button', 'aria-label': 'Close' }, 'esc');
-  const scene = shrikeScene();
-  const card = h('article', { class: 'shrike__note-card' }, shut, name, lead, rows);
-  const dialog = h('dialog', { class: 'shrike__note shrike__note--steps', 'aria-labelledby': 'shrike-note-name' }, back, card, scene.figure, on);
-  shut.autofocus = true; // or it'd open on the chevron
-  shut.addEventListener('click', () => dialog.close());
-  // A click on the blur, not the words, puts it away.
-  dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
+// The six, one after another over the whole page: all of them along the top, and the way on always in the same place.
+function details() {
+  const marks = DOES.map((does, each) => {
+    const played = h('span', { class: 'shrike__mark-played' });
+    const button = h('button', { class: 'shrike__mark', type: 'button', 'aria-label': `${each + 1} of ${DOES.length}: ${does.sees}` },
+      h('span', { class: 'shrike__mark-track' }, played),
+      h('span', { class: 'shrike__mark-number' }, `0${each + 1}`),
+      h('span', { class: 'shrike__mark-sees' }, does.sees),
+    );
+    button.addEventListener('click', () => go(each));
+    return { button, played };
+  });
+  const shut = h('button', { class: 'shrike__shut', type: 'button', 'aria-label': 'Close' }, 'esc');
 
-  const row = ([does, what]) => h('div', { class: 'shrike__note-row' }, h('dt', {}, does), h('dd', {}, what));
+  // They all sit in the same spot, one showing, so the buttons under them never move.
+  const row = ([does, what]) => h('div', { class: 'shrike__row' }, h('dt', {}, does), h('dd', {}, what));
+  const steps = DOES.map((does) => h('article', { class: 'shrike__step' },
+    h('h2', { class: 'shrike__step-name' }, does.sees),
+    h('p', { class: 'shrike__step-lead' }, does.lead),
+    h('dl', { class: 'shrike__rows' }, does.rows.map(row)),
+  ));
 
+  const back = h('button', { class: 'shrike__button', type: 'button' }, 'Back');
+  const next = h('button', { class: 'shrike__button is-main', type: 'button' });
   let shown = 0;
-  function show(at) {
-    shown = (at + DOES.length) % DOES.length;
-    const does = DOES[shown];
-    name.replaceChildren(h('span', { class: 'shrike__note-number' }, `0${shown + 1}`), does.sees);
-    lead.textContent = does.lead;
-    rows.replaceChildren(...does.rows.map(row));
-  }
+  const scene = shrikeScene({
+    onPlay(part) {
+      marks[shown].played.style.transform = `scaleX(${part})`;
+      next.classList.toggle('is-ready', part === 1);
+    },
+  });
 
-  // Every card gets the height of the tallest, so the chevrons stay under the pointer from one to the next.
-  function level() {
-    const at = shown;
-    card.style.minHeight = '';
-    const tallest = Math.max(...DOES.map((_, each) => { show(each); return card.offsetHeight; }));
-    card.style.minHeight = `${tallest}px`;
-    show(at);
-  }
+  const dialog = h('dialog', { class: 'shrike__details', 'aria-label': 'Details' },
+    h('div', { class: 'shrike__marks-bar' }, h('ol', { class: 'shrike__marks' }, marks.map(({ button }) => h('li', {}, button))), shut),
+    h('div', { class: 'shrike__walk' },
+      h('div', { class: 'shrike__steps', 'aria-live': 'polite' }, steps),
+      h('div', { class: 'shrike__ways' }, next, back),
+      scene.figure,
+    ),
+  );
 
-  function turn(by) {
-    show(shown + by);
-    scene.show(DOES[shown].sees);
+  function go(to) {
+    shown = to;
+    marks.forEach(({ button, played }, each) => {
+      button.classList.toggle('is-on', each === to);
+      button.toggleAttribute('aria-current', each === to);
+      played.style.transform = `scaleX(${each < to ? 1 : 0})`;
+    });
+    steps.forEach((step, each) => step.classList.toggle('is-on', each === to));
+    const last = to === DOES.length - 1;
+    next.replaceChildren(...(last ? ['Done'] : [h('span', { class: 'shrike__button-aside' }, 'Next'), DOES[to + 1].sees, h('span', { 'aria-hidden': 'true' }, '→')]));
+    next.classList.remove('is-ready');
+    if (!to && document.activeElement === back) next.focus();
+    back.classList.toggle('is-away', !to);
+    dialog.scrollTop = 0;
+    scene.show(DOES[to].sees);
   }
+  const on = () => (shown < DOES.length - 1 ? go(shown + 1) : dialog.close());
 
-  back.addEventListener('click', () => turn(-1));
-  on.addEventListener('click', () => turn(1));
+  next.addEventListener('click', on);
+  back.addEventListener('click', () => go(shown - 1));
+  shut.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight' && shown < DOES.length - 1) go(shown + 1);
+    else if (event.key === 'ArrowLeft' && shown) go(shown - 1);
+    else return;
+    event.preventDefault();
+  });
   // It says it's closed a moment after: by then it could be open again.
   dialog.addEventListener('close', () => dialog.open || scene.stop());
-  dialog.addEventListener('keydown', (event) => {
-    // Up and down still scroll when there's more card than screen.
-    const scrolls = dialog.scrollHeight > dialog.clientHeight;
-    const step = { ArrowLeft: -1, ArrowRight: 1, ...(!scrolls && { ArrowUp: -1, ArrowDown: 1 }) }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    turn(step);
-  });
-  addEventListener('resize', () => dialog.open && level());
 
-  function open(at) {
-    show(at);
+  next.autofocus = true;
+  const button = h('button', { class: 'shrike__button is-main', type: 'button', 'aria-haspopup': 'dialog' }, 'Details');
+  button.addEventListener('click', () => {
     dialog.showModal();
-    level();
-    scene.show(DOES[shown].sees);
-  }
-
-  return { dialog, open };
-}
-
-// How long it stays on each line when nobody's pointing at one, in milliseconds.
-const PATROL = 2800;
-
-// Goes down the lines one at a time, over and over, lighting each. A line that's pointed at, or tabbed to, holds it
-// there. With motion turned down it stays put until then.
-function patrol(lines, busy) {
-  let on = -1;
-  let held = false;
-  function to(at) {
-    if (at === on) return;
-    lines[on]?.classList.remove('is-on');
-    lines[at].classList.add('is-on');
-    on = at;
-  }
-  lines.forEach((line, at) => {
-    const hold = () => { held = true; to(at); };
-    const go = () => { held = false; };
-    line.addEventListener('pointerenter', hold);
-    line.addEventListener('pointerleave', go);
-    // Only for the keyboard: closing a card gives the line its focus back, and a tap shouldn't hold it there.
-    line.addEventListener('focus', () => line.matches(':focus-visible') && hold());
-    line.addEventListener('blur', go);
+    go(0);
   });
-  to(0);
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  setInterval(() => held || busy() || still.matches || document.hidden || to((on + 1) % lines.length), PATROL);
+
+  return { button, dialog };
 }
 
-// Shrike/1's page: the whole screen is its display, with the bird on its branch in the middle and the words round the edge.
+// Shrike/1's page: the bird on its branch in a black frame, its name, and the two ways in.
 export function shrike() {
   const stage = h('div', { class: 'shrike__stage', role: 'img', 'aria-label': 'A shrike on a thorny branch, drawn in letters. It looks about, hops round and shuffles along.' });
-  const bearing = h('span', { class: 'shrike__bearing' }, '000°');
-  const card = note();
+  const walk = details();
   const specs = shrikeSpecs();
-
-  const lines = DOES.map((does, at) => {
-    const line = h('button', { class: 'shrike__order', type: 'button', 'aria-haspopup': 'dialog' },
-      h('span', { class: 'shrike__order-sees' }, does.sees),
-      h('span', { class: 'shrike__order-arrow', 'aria-hidden': 'true' }),
-      h('span', { class: 'shrike__order-acts' }, does.acts),
-    );
-    line.addEventListener('click', () => card.open(at));
-    return line;
-  });
-  patrol(lines, () => card.dialog.open || specs.dialog.open);
-
   return h('main', { class: 'shrike' },
-    shrikeDisplay({ stage, onTurn: (degrees) => (bearing.textContent = `${String(Math.round(degrees) % 360).padStart(3, '0')}°`) }),
-    h('header', { class: 'shrike__name' },
-      h('h1', { class: 'shrike__title' }, 'Shrike', h('span', { class: 'shrike__slash' }, '/'), '1'),
-      h('p', { class: 'shrike__line' }, 'Autonomous advocacy for birds and their habitats.'),
-    ),
-    stage,
-    h('section', { class: 'shrike__does' },
-      h('p', { class: 'shrike__heads', 'aria-hidden': 'true' }, h('span', {}, 'Watches'), h('span', {}, 'Does')),
-      h('ol', { class: 'shrike__orders' }, lines.map((line) => h('li', {}, line))),
-    ),
-    specs.button,
-    h('footer', { class: 'shrike__readout' },
-      h('p', {}, h('span', { class: 'shrike__key' }, 'subject'), 'Lanius ludovicianus'),
-      h('p', {}, h('span', { class: 'shrike__key' }, 'bearing'), bearing),
-    ),
-    card.dialog,
+    h('div', { class: 'shrike__frame' }, shrikeDisplay({ stage }), stage),
+    h('h1', { class: 'shrike__title' }, 'Shrike', h('span', { class: 'shrike__slash' }, '/'), '1'),
+    h('div', { class: 'shrike__ways is-centred' }, walk.button, specs.button),
+    walk.dialog,
     specs.dialog,
   );
 }

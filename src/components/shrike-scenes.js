@@ -6,6 +6,8 @@ import { h } from '../lib/dom.js';
 
 const FONT = '"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const PACE = 1000 / 24;
+// How much faster the scenes below play than the seconds they're written in.
+const SPEED = 1.6;
 // How many lights a square can be.
 const STEPS = 7;
 const BLOCK = '█';
@@ -117,10 +119,10 @@ const SCENES = {
       view.label(0.03, 0.035, seconds < 3.1 ? 'SUMMER 2025' : 'SUMMER 2026');
     },
     says: (seconds) => said(seconds, [
-      [0, 'A forest last summer, from a satellite.'],
+      [0, 'A forest from space, last summer.'],
       [2.4, 'The same forest this summer.'],
-      [5, 'Shrike compares them, square by square.'],
-      [6.8, 'These are the trees that went missing in between.'],
+      [5, 'Shrike compares the two.'],
+      [6.8, 'These trees went missing in between.'],
       [9, 'The outline is where logging was approved.'],
       [12, 'It sets aside small patches and distant ones, and asks the state about the rest.'],
     ]),
@@ -172,11 +174,11 @@ const SCENES = {
       }
     },
     says: (seconds) => said(seconds, [
-      [0, 'Satellite radar of the Mendocino coast. It sees in the dark, and through cloud.'],
-      [3.6, 'Ships show up as bright dots. There are two here.'],
-      [6.4, 'One is broadcasting who and where it is. The other isn’t.'],
-      [9.4, 'And it’s inside a marine sanctuary: protected water.'],
-      [12.8, 'It’s 5 km from the Anchor Bay seabird colony, with no public record of who it is.'],
+      [0, 'The Mendocino coast, on satellite radar.'],
+      [3.6, 'Ships show up as bright dots.'],
+      [6.4, 'One is broadcasting who it is. The other isn’t.'],
+      [9.4, 'And it’s inside a marine sanctuary.'],
+      [12.8, 'It’s 5 km from the Anchor Bay seabird colony.'],
       [16.5, 'So Shrike reports it to the sanctuary.'],
     ]),
   },
@@ -216,7 +218,8 @@ const SCENES = {
       view.label(0.03, 1 - tall(BIG_NIGHT) - 0.035, 'BIG NIGHT', { strong: 0.6 });
     },
     says(seconds, { frames }) {
-      if (seconds < 2.6) return 'Raw weather radar before sunset, with the coast drawn in. Hardly anything is in the air.';
+      if (seconds < 2.6) return 'Weather radar, just before sunset.';
+      if (seconds >= 14.4) return 'On big nights, Shrike asks buildings to go dark.';
       const { at, birds } = frames[Math.round(this.at(frames, seconds))];
       const clock = new Date(at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).toLowerCase();
       const count = `${clock}. ${birds} ${birds === 1 ? 'bird' : 'birds'} over each square kilometre.`;
@@ -251,10 +254,10 @@ const SCENES = {
       ], seconds - 2.4);
     },
     says: (seconds) => said(seconds, [
-      [0, 'Before a rule is public, anyone can ask to discuss it with the White House.'],
+      [0, 'Anyone can ask to discuss a coming rule here.'],
       [2.6, 'Every meeting goes in a public log.'],
-      [5, 'Shrike reads it for rules that affect birds. This one covers their habitat.'],
-      [8, 'Then looks at who asked for the meeting.'],
+      [5, 'Shrike looks for rules that affect birds.'],
+      [8, 'Then who asked for the meeting.'],
       [10.5, 'And who was in the room. Reporters get all of it.'],
     ]),
   },
@@ -279,7 +282,7 @@ const SCENES = {
     },
     says: (seconds) => said(seconds, [
       [0, 'Washington, from space.'],
-      [2.6, 'Each block is a facility on Shrike’s list. Fifteen are here.'],
+      [2.6, 'Each block is a facility on Shrike’s list.'],
       [4.8, 'Each square is three months. Amber means it was in violation.'],
       [9.4, 'Formal actions against them in five years: none.'],
       [12.4, 'So it asks the regulator why.'],
@@ -317,10 +320,10 @@ const SCENES = {
       ], seconds - 6.5, { wide: 45, quick: true });
     },
     says: (seconds) => said(seconds, [
-      [0, 'Forest in the Northwest, from space. The bare squares have been logged.'],
-      [3.2, 'The outlined parts are protected, for the northern spotted owl.'],
-      [6.5, 'Shrike reads every new federal proposal. This one would shrink that habitat.'],
-      [10.5, 'That starts a clock: 45 days to ask for a public hearing.'],
+      [0, 'Forest in the Northwest, from space.'],
+      [3.2, 'Outlined: protected habitat for the northern spotted owl.'],
+      [6.5, 'Here’s a proposal that would shrink it.'],
+      [10.5, 'That starts a clock: 45 days to ask for a hearing.'],
       [14.2, 'Asked in time, they have to hold one.'],
     ]),
   },
@@ -334,8 +337,9 @@ const PROPOSAL = [
   [['excluding approximately 204,653 acres', 0.8, 2], ['…', 0.8]],
 ];
 
-// The screen they're drawn on, and the line under it that says what's happening.
-export function shrikeScene() {
+// The screen they're drawn on, and the line under it that says what's happening. Each plays once and stays on how it
+// ends; `onPlay` hears how far through it is, from 0 to 1.
+export function shrikeScene({ onPlay } = {}) {
   const canvas = h('canvas', { class: 'shrike__scene-screen', role: 'img' });
   const says = h('p', { class: 'shrike__scene-says' });
   const credit = h('p', { class: 'shrike__scene-credit' });
@@ -561,10 +565,21 @@ export function shrikeScene() {
 
   function tick(now) {
     frame = requestAnimationFrame(tick);
+    // The first frame can be stamped a moment before it was asked for.
+    const seconds = (Math.max(now - began, 0) / 1000) * SPEED;
+    if (seconds >= scene.lasts) return finish();
     if (now - drawn < PACE) return;
     drawn = now;
-    // The first frame can be stamped a moment before it was asked for.
-    paint((Math.max(now - began, 0) / 1000) % scene.lasts);
+    paint(seconds);
+    onPlay?.(seconds / scene.lasts);
+  }
+
+  // How it ends, and nothing moving.
+  function finish() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    paint(scene.lasts);
+    onPlay?.(1);
   }
 
   function stop() {
@@ -595,15 +610,15 @@ export function shrikeScene() {
     ready = next.ready(files);
     measure();
     began = performance.now();
-    // With motion turned down: how it ends, and nothing moving.
-    if (still.matches) paint(next.lasts - 0.01);
+    // With motion turned down it goes straight to the end.
+    if (still.matches) finish();
     else frame = requestAnimationFrame(tick);
   }
 
   new ResizeObserver(() => {
     if (!scene || !ready || !canvas.offsetWidth) return;
     measure();
-    if (still.matches) paint(scene.lasts - 0.01);
+    if (!frame) paint(scene.lasts); // it's over: resizing wiped it
   }).observe(figure);
 
   return { figure, show, stop };

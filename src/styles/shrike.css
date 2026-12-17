@@ -1,13 +1,14 @@
-/* Shrike/1's page keeps to itself: dark, typed, and none of the binder's paper. */
+/* Shrike/1's page keeps to itself: white, typed, and none of the binder's paper. What Shrike sees is in black. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
+  --paper: #fff;
+  --ink: #0b0c0b;
+  --ink-dim: rgba(11, 12, 11, 0.72);
+  --ink-faint: rgba(11, 12, 11, 0.62);
+  --ink-line: rgba(11, 12, 11, 0.16);
   --night: #0b0c0b;
-  --bone: #e8e2d2;
-  --bone-dim: rgba(232, 226, 210, 0.62);
-  --bone-faint: rgba(232, 226, 210, 0.34);
-  --bone-line: rgba(232, 226, 210, 0.2);
-  --amber: #f0a63a;
+  --orange: #ec8a12;
 
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   /* The one thing on the page that isn't set by a machine. */
@@ -19,10 +20,13 @@
 
 html { -webkit-text-size-adjust: 100%; }
 
+/* What's open over the page does its own scrolling. */
+html:has(dialog[open]) { overflow: hidden; }
+
 body {
   margin: 0;
-  background: var(--night);
-  color: var(--bone);
+  background: var(--paper);
+  color: var(--ink);
   font: 12px/1.55 var(--font-mono);
   -webkit-font-smoothing: antialiased;
 }
@@ -35,18 +39,24 @@ ul {
   list-style: none;
 }
 
-/* On a phone: the name, the bird, then the rest, down a page that scrolls. */
+/* The bird, the name, and the two ways in, down the middle. */
 .shrike {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
   min-height: 100dvh;
-  padding: 22px 20px 28px;
+  padding: 24px;
+}
+
+.shrike__frame {
+  position: relative;
+  width: min(1000px, 100%);
+  height: clamp(260px, 50dvh, 620px);
+  background: var(--night);
   overflow: hidden;
 }
 
-/* The letters lie under everything, across the whole page. */
+/* The letters fill the frame. */
 .shrike__display {
   position: absolute;
   inset: 0;
@@ -55,288 +65,38 @@ ul {
   pointer-events: none;
 }
 
-.shrike__name,
-.shrike__does,
-.shrike__readout { position: relative; }
-
-.shrike__title {
-  font: 900 clamp(58px, 17.5vw, 132px)/0.8 var(--font-dots);
-  letter-spacing: -0.02em;
-  /* The face sits high in its line: this lines its dots up with the page's edge. */
-  margin-left: -0.04em;
+/* Where the bird goes. Empty: the display finds it and draws there. */
+.shrike__stage {
+  position: absolute;
+  inset: 7% 6% 5%;
 }
 
-.shrike__slash { color: var(--amber); }
-
-/* One line, always: on a narrow phone the letters shrink to fit it across. */
-.shrike__line {
-  margin-top: 16px;
-  font-size: min(14px, (100vw - 40px) / 30);
+.shrike__title {
+  margin-top: 34px;
+  font: 900 min(104px, (100vw - 48px) / 4.55)/0.8 var(--font-dots);
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-/* Where the bird goes. Empty: the display finds it and draws there. */
-.shrike__stage {
-  height: 58vh;
-  min-height: 320px;
-  max-height: 520px;
+.shrike__slash { color: var(--orange); }
+
+.shrike__ways {
+  display: flex;
+  gap: 12px;
 }
 
-.shrike__does {
-  display: grid;
-  gap: 22px;
-}
+.shrike__ways.is-centred { margin-top: 30px; }
+.shrike__ways.is-centred .shrike__button { min-width: 124px; }
 
-/* What it sees, and what it does about it: a line each, no boxes. */
-.shrike__heads { display: none; }
-
-.shrike__order {
-  display: grid;
-  grid-template-columns: 10.5ch 5ch 1fr;
-  width: 100%;
-  padding: 12px 0;
-  border: 0;
-  border-top: 1px solid var(--bone-line);
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: min(16px, (100vw - 40px) / 20);
-  text-align: left;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-
-.shrike__order-sees { color: var(--bone-dim); }
-
-/* The wire between them. When a line's turn comes, amber runs along it. */
-.shrike__order-arrow {
-  position: relative;
-  align-self: center;
-  height: 1px;
-  margin: 0 1.2ch 0 0;
-  background: linear-gradient(var(--amber) 0 0) 0 / 0% 100% no-repeat var(--bone-line);
-}
-
-.shrike__order-arrow::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  right: 0;
-  width: 5px;
-  height: 5px;
-  background: var(--bone-faint);
-  transition: background-color 0.1s;
-}
-
-.shrike__order.is-on .shrike__order-arrow {
-  background-size: 100% 100%;
-  transition: background-size 0.55s ease-in;
-}
-
-.shrike__order.is-on .shrike__order-arrow::after {
-  background: var(--amber);
-  transition-delay: 0.5s;
-}
-
-.shrike__order-sees,
-.shrike__order-acts { transition: color 0.2s; }
-
-.shrike__order-acts { color: var(--bone-dim); }
-.shrike__order.is-on .shrike__order-sees { color: var(--bone); }
-
-.shrike__order.is-on .shrike__order-acts {
-  color: var(--bone);
-  transition-delay: 0.5s;
-}
-
-.shrike__order:focus-visible,
-.shrike__note-shut:focus-visible {
-  outline: 1px solid var(--amber);
-  outline-offset: 4px;
-}
-
-/* What a line opens: the page goes soft and dim behind it, and the bird carries on. No box: the words sit straight
-   on the blur. The dialog blurs the page itself, rather than its backdrop, which Safari won't fade. */
-.shrike__note {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: 20px;
-  border: 0;
-  background: rgba(11, 12, 11, 0.74);
-  color: inherit;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  overflow: auto;
-}
-
-.shrike__note::backdrop { background: none; }
-
-.shrike__note[open] {
-  display: grid;
-  place-items: center;
-  animation: shrike-note-in 0.2s ease-out;
-}
-
-.shrike__note-card {
-  position: relative;
-  width: min(480px, 100%);
-}
-
-.shrike__note[open] .shrike__note-card { animation: shrike-card-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1); }
-
-.shrike__note-shut {
-  position: absolute;
-  top: 6px;
-  right: 0;
-  padding: 4px 0 4px 12px;
-  border: 0;
-  background: none;
-  color: var(--bone-faint);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.shrike__note-shut:hover { color: var(--bone); }
-
-.shrike__note-name {
-  padding-right: 48px;
-  font: 400 30px/1.1 var(--font-name);
-}
-
-.shrike__note-number {
-  margin-right: 1.3em;
-  color: var(--amber);
-  font: 400 11px/1 var(--font-mono);
-  vertical-align: 0.5em;
-}
-
-/* The way to the one before, above the card, and to the next, below it. */
-.shrike__note--steps[open] {
-  align-content: safe center;
-  gap: 22px;
-}
-
-/* With room for both: the card on the left, and what it looks like at work on the right. */
-@media (min-width: 900px) {
-  .shrike__note--steps[open] {
-    grid-template: auto auto auto / minmax(0, 400px) minmax(0, min(620px, 78vh));
-    place-content: safe center;
-    column-gap: clamp(40px, 6vw, 96px);
-  }
-
-  .shrike__note--steps > * { grid-column: 1; }
-
-  .shrike__note--steps > .shrike__scene {
-    grid-area: 1 / 2 / 4 / 3;
-  }
-
-  .shrike__note--steps[open] .shrike__note-card { animation-name: shrike-card-aside; }
-}
-
-/* What the card talks about, happening, and a line under it to say what that is. */
-.shrike__scene {
-  width: min(480px, 100%);
-  margin: 0;
-  animation: shrike-note-in 0.5s 0.12s ease-out backwards;
-}
-
-@media (min-width: 900px) {
-  .shrike__scene { width: 100%; }
-}
-
-.shrike__scene-screen {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-}
-
-.shrike__scene-says {
-  min-height: 3.1em;
-  margin-top: 14px;
-}
-
-.shrike__scene-credit {
-  color: var(--bone-faint);
-  font-size: 10px;
-}
-
-.shrike__note-step {
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 56px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--bone-dim);
-  cursor: pointer;
-  transition: color 0.15s;
-}
-
-.shrike__note-step::before {
-  content: '';
-  width: 22px;
-  height: 22px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: translateY(-6px) rotate(45deg);
-}
-
-.shrike__note-step.is-back::before { transform: translateY(6px) rotate(225deg); }
-
-.shrike__note-step:focus-visible {
-  outline: 1px solid var(--amber);
-  outline-offset: -4px;
-}
-
-@media (hover: hover) {
-  .shrike__note-step:hover { color: var(--amber); }
-}
-
-.shrike__note-rest { color: var(--bone-faint); }
-
-/* What it does, in a sentence: the one thing to read if nothing else. */
-.shrike__note-lead {
-  margin-top: 12px;
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-/* How it works, a step at a time: the step, and what happens in it. */
-.shrike__note-rows {
-  display: grid;
-  gap: 9px;
-  margin: 18px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--bone-line);
-}
-
-.shrike__note-row {
-  display: grid;
-  grid-template-columns: 10ch 1fr;
-  gap: 0 12px;
-}
-
-.shrike__note-row dd {
-  margin: 0;
-  color: var(--bone-dim);
-}
-
-/* The way in to the specs: four corners, like a viewfinder's, that run together into a frame when it's pointed at. */
-.shrike__specs-open {
-  --edge: var(--bone-dim);
+/* Four corners, like a viewfinder's, that run together into a frame when it's pointed at. */
+.shrike__button {
+  --edge: var(--ink);
   --along: 7px;
 
-  position: relative;
-  justify-self: start;
-  align-self: flex-start;
-  padding: 9px 16px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 20px;
   border: 0;
   background:
     linear-gradient(var(--edge) 0 0),
@@ -350,24 +110,278 @@ ul {
   background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
   background-size: var(--along) 1px, 1px var(--along);
   background-repeat: no-repeat;
-  color: var(--bone);
-  font: inherit;
+  color: var(--ink);
+  font: 500 13px/1.4 var(--font-mono);
   cursor: pointer;
-  transition: background-size 0.25s ease-out, color 0.15s;
+  transition: background-size 0.25s ease-out;
 }
 
-.shrike__specs-open:focus-visible {
-  outline: 1px solid var(--amber);
-  outline-offset: 4px;
+/* The one to press first: filled in, and orange once there's nothing left to wait for. */
+.shrike__button.is-main {
+  background: var(--ink);
+  color: var(--paper);
+  transition: background-color 0.2s, color 0.2s;
 }
+
+.shrike__button.is-main.is-ready {
+  background: var(--orange);
+  color: var(--ink);
+}
+
+.shrike__button.is-away { visibility: hidden; }
+.shrike__button-aside { opacity: 0.72; }
 
 @media (hover: hover) {
-  .shrike__specs-open:hover {
-    --edge: var(--amber);
+  .shrike__button:hover {
+    --edge: var(--orange);
     --along: 50%;
-
-    color: var(--amber);
   }
+
+  .shrike__button.is-main:hover {
+    background: var(--orange);
+    color: var(--ink);
+  }
+}
+
+.shrike__button:focus-visible,
+.shrike__mark:focus-visible,
+.shrike__shut:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.shrike__shut {
+  padding: 4px 0 4px 12px;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  font: inherit;
+  cursor: pointer;
+}
+
+.shrike__shut:hover { color: var(--ink); }
+
+/* What opens covers the page. */
+.shrike__details,
+.shrike__over {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  overflow: auto;
+}
+
+.shrike__details::backdrop,
+.shrike__over::backdrop { background: none; }
+
+.shrike__details {
+  padding: 8px 20px 0;
+  background: var(--paper);
+}
+
+.shrike__details[open],
+.shrike__over[open] { animation: shrike-in 0.2s ease-out; }
+
+/* All six along the top: the ones behind, the one that's playing, and the ones to come. Press any to go to it. */
+.shrike__marks-bar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.shrike__marks {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.shrike__mark {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 8px;
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shrike__mark:hover,
+.shrike__mark.is-on { color: var(--ink); }
+
+.shrike__mark-number,
+.shrike__mark-sees { display: none; }
+
+.shrike__mark-track {
+  grid-column: 1 / -1;
+  height: 3px;
+  background: var(--ink-line);
+}
+
+.shrike__mark-played {
+  display: block;
+  height: 100%;
+  background: var(--ink-faint);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+
+.shrike__mark.is-on .shrike__mark-played { background: var(--orange); }
+
+/* On a phone: the picture, the words, and the buttons always in reach along the bottom. */
+.shrike__walk {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 60px);
+}
+
+.shrike__walk > .shrike__scene { order: -1; }
+
+/* What it's about, happening, and a line under it to say what that is. */
+.shrike__scene {
+  width: min(480px, 100%);
+  margin: 0;
+}
+
+.shrike__scene-screen {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--night);
+}
+
+.shrike__scene-says {
+  min-height: 3.1em;
+  margin-top: 12px;
+}
+
+.shrike__scene-credit {
+  min-height: 3.1em;
+  color: var(--ink-faint);
+  font-size: 10px;
+}
+
+.shrike__steps {
+  display: grid;
+  margin-top: 14px;
+}
+
+.shrike__step {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.shrike__step.is-on {
+  visibility: visible;
+  animation: shrike-up 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.shrike__step-name,
+.shrike__specs-name { font: 400 34px/1.05 var(--font-name); }
+
+/* What it does, in a sentence: the one thing to read if nothing else. */
+.shrike__step-lead {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+/* How it works, a step at a time: the step, and what happens in it. */
+.shrike__rows {
+  display: grid;
+  gap: 9px;
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--ink-line);
+}
+
+.shrike__row {
+  display: grid;
+  grid-template-columns: 10ch 1fr;
+  gap: 0 12px;
+}
+
+.shrike__row dd {
+  margin: 0;
+  color: var(--ink-dim);
+}
+
+.shrike__walk .shrike__ways {
+  position: sticky;
+  bottom: 0;
+  margin: auto -20px 0;
+  padding: 14px 20px max(18px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ink-line);
+  background: var(--paper);
+}
+
+.shrike__walk .is-main { flex: 1; }
+
+/* With room for both: the words on the left, and what it looks like at work on the right. */
+@media (min-width: 900px) {
+  .shrike__details { padding: 12px 40px 30px; }
+
+  .shrike__details[open] {
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+
+  .shrike__marks { gap: 10px; }
+
+  .shrike__mark-number,
+  .shrike__mark-sees { display: block; }
+
+  .shrike__mark.is-on .shrike__mark-number { color: var(--orange); }
+
+  .shrike__walk {
+    display: grid;
+    grid-template: 1fr auto auto 1fr / minmax(0, 400px) minmax(0, min(580px, 100dvh - 230px));
+    gap: 0 clamp(40px, 7vw, 110px);
+    justify-content: center;
+    align-items: center;
+    min-height: 0;
+  }
+
+  .shrike__walk > .shrike__scene {
+    grid-area: 1 / 2 / 5 / 3;
+    width: 100%;
+  }
+
+  .shrike__steps {
+    grid-area: 2 / 1;
+    margin-top: 0;
+  }
+
+  .shrike__step-name { font-size: 46px; }
+
+  .shrike__walk .shrike__ways {
+    position: static;
+    grid-area: 3 / 1;
+    margin: 32px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* Wide enough for any of them, so Back stays put too. */
+  .shrike__walk .is-main { flex: 0 0 176px; }
+}
+
+.shrike__over {
+  padding: 20px;
+  background: var(--paper);
+}
+
+.shrike__over[open] {
+  display: grid;
+  place-items: safe center;
 }
 
 /* The specs: hairlines and figures in the title's dots, three across when there's room. */
@@ -376,17 +390,17 @@ ul {
   width: min(1040px, 100%);
 }
 
-.shrike__note[open] .shrike__specs { animation: shrike-card-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.shrike__over[open] .shrike__specs { animation: shrike-up 0.24s cubic-bezier(0.2, 0.7, 0.2, 1); }
 
 /* It scrolls on a phone, so the way out stays in reach. */
-.shrike__specs .shrike__note-shut {
+.shrike__specs .shrike__shut {
   position: sticky;
   z-index: 1;
   top: 0;
   float: right;
   padding: 6px 8px;
   margin-right: -8px;
-  background: var(--night);
+  background: var(--paper);
 }
 
 .shrike__specs-grid {
@@ -400,7 +414,7 @@ ul {
   display: flex;
   flex-direction: column;
   padding-top: 10px;
-  border-top: 1px solid var(--bone-line);
+  border-top: 1px solid var(--ink-line);
 }
 
 .shrike__spec-figure {
@@ -409,130 +423,45 @@ ul {
   letter-spacing: -0.02em;
 }
 
-.shrike__spec-of { color: var(--bone-faint); }
+.shrike__spec-of { color: var(--ink-faint); }
 
 .shrike__spec-how {
   margin: 10px 0 8px;
-  color: var(--bone-dim);
+  color: var(--ink-dim);
 }
 
 .shrike__spec-kit {
   margin-top: auto;
-  color: var(--bone-faint);
+  color: var(--ink-faint);
   font-size: 11px;
 }
 
 .shrike__specs-from {
   margin-top: 24px;
   padding-top: 10px;
-  border-top: 1px solid var(--bone-line);
-  color: var(--bone-faint);
+  border-top: 1px solid var(--ink-line);
+  color: var(--ink-faint);
   font-size: 11px;
 }
 
-.shrike__readout {
-  color: var(--bone-dim);
-  font-size: 11px;
-}
-
-.shrike__key {
-  display: inline-block;
-  width: 9ch;
-  color: var(--bone-faint);
-}
-
-
-/* On a computer it's one screen, and nothing scrolls: what it does along the top, the name at the bottom left, the
-   readout at the bottom right, and the bird across the middle of it all. */
-@media (min-width: 900px) and (min-height: 600px) {
-  .shrike {
-    display: grid;
-    grid-template: auto 1fr auto / 1fr auto;
-    gap: 0 40px;
-    height: 100dvh;
-    padding: 26px 32px 30px;
-  }
-
-  .shrike__does {
-    /* How big the lines are set, in pixels. */
-    --order: 20;
-
-    grid-area: 1 / 1;
-    align-content: start;
-    gap: 0;
-  }
-
-  .shrike__heads,
-  .shrike__order {
-    display: grid;
-    grid-template-columns: 11ch 8ch max-content;
-    gap: 0;
-    width: max-content;
-  }
-
-  .shrike__heads {
-    grid-template-columns: calc(19 * 1ch * var(--order) / 11) max-content;
-    padding-bottom: 10px;
-    color: var(--bone-faint);
-    font-size: 11px;
-  }
-
-  .shrike__order {
-    padding: 6px 0;
-    border: 0;
-    font-size: calc(var(--order) * 1px);
-  }
-
-  /* The bird has the right of the page, top to bottom. */
-  .shrike__stage {
-    grid-area: 1 / 1 / 4 / -1;
-    justify-self: end;
-    width: 46%;
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    margin: 4vh 0 3vh;
-  }
-
-  .shrike__specs-open {
-    grid-area: 1 / 2;
-    justify-self: end;
-    align-self: start;
-  }
-
-  .shrike__name {
-    grid-area: 3 / 1;
-    align-self: end;
-  }
-
-  .shrike__title { font-size: clamp(72px, 8.2vw, 132px); }
-
-  .shrike__readout {
-    grid-area: 3 / 2;
-    align-self: end;
-  }
-}
-
-@keyframes shrike-card-aside {
-  from { opacity: 0; transform: translateX(14vw); }
-}
-
-@keyframes shrike-note-in {
+@keyframes shrike-in {
   from { opacity: 0; }
-  to { opacity: 1; }
 }
 
-@keyframes shrike-card-in {
+@keyframes shrike-up {
   from { transform: translateY(8px); }
-  to { transform: translateY(0); }
+}
+
+@media (min-width: 900px) {
+  .shrike__frame { height: clamp(260px, 58dvh, 620px); width: min(1000px, 78vw); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shrike__note[open],
-  .shrike__note[open] .shrike__note-card,
-  .shrike__scene,
-  .shrike__note[open] .shrike__specs { animation: none; }
+  .shrike__details[open],
+  .shrike__over[open],
+  .shrike__step.is-on,
+  .shrike__over[open] .shrike__specs { animation: none; }
 
-  .shrike__specs-open,
-  .shrike__order.is-on .shrike__order-arrow { transition: none; }
+  .shrike__button,
+  .shrike__button.is-main { transition: none; }
 }

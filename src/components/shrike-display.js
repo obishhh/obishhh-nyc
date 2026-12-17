@@ -2,8 +2,8 @@ import { h } from '../lib/dom.js';
 import { PERCH, REACH, footing, look, pose, seen, view } from '../lib/shrike-bird.js';
 import { ABOVE, SPREAD, blades, caught, foothold, leaves, limb } from '../lib/shrike-perch.js';
 
-// The page's screen: a grid of letters over the whole page, with a shrike on a thorny branch drawn in them where the
-// stage is. It comes up as noise, prints the picture a line at a time, and the moment that's done the bird comes alive:
+// The bird's screen: a grid of letters filling whatever holds it, with a shrike on a thorny branch drawn in them where
+// the stage is. It comes up as noise, prints the picture a line at a time, and the moment that's done the bird comes alive:
 // it looks about, hops round, shuffles along, and leans out to peer at something, several of those at once and none of
 // them on the beat. The branch keeps still.
 
@@ -11,8 +11,9 @@ const DEG = Math.PI / 180;
 // Frames a second: the noise and the printing at the pace of an old screen, the bird as smoothly as most screens go,
 // since a hop is over in a fifth of a second.
 const RATE = { printing: 30, alive: 60 };
-// The size of the letters, and so of the grid, in pixels: smaller on a phone, so the bird keeps its detail.
-const SIZE = { wide: 12, narrow: 9 };
+// The size of the letters, and so of the grid, in pixels: the stage is this many of them high, so the bird keeps its
+// detail in a small one.
+const SIZE = { high: 62, least: 6.5, most: 12 };
 const LEADING = 1.18;
 const FONT = '"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 // How much of the bird's world the stage shows, up and across.
@@ -25,7 +26,7 @@ const UPPER = '`\'"';
 const LOWER = '.,_';
 const NOISE = '01<>[]{}/\\|=+-*#%&?;:.,^~';
 // How strongly each brightness is drawn.
-const STRENGTH = [0.2, 0.32, 0.46, 0.62, 0.8, 1];
+const STRENGTH = [0.42, 0.58, 0.72, 0.86, 1, 1];
 const BONE = '232, 226, 210';
 
 // When things happen, in seconds from the start.
@@ -57,7 +58,7 @@ function swing(spring, seconds) {
   }
 }
 
-export function shrikeDisplay({ stage, onTurn }) {
+export function shrikeDisplay({ stage }) {
   const canvas = h('canvas', { class: 'shrike__display', 'aria-hidden': 'true' });
   const pen = canvas.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -67,7 +68,7 @@ export function shrikeDisplay({ stage, onTurn }) {
   let rows = 0;
   let cellW = 0;
   let cellH = 0;
-  let size = SIZE.wide;
+  let size = SIZE.most;
   let ground = { col: 0, row: 0 };
   // How much of the bird's world one letter covers, across and up.
   let perCol = 1;
@@ -128,11 +129,12 @@ export function shrikeDisplay({ stage, onTurn }) {
     const box = canvas.getBoundingClientRect();
     if (!box.width || !box.height) return;
     const scale = Math.min(devicePixelRatio || 1, 2);
-    size = box.width < 700 ? SIZE.narrow : SIZE.wide;
+    const spot = stage.getBoundingClientRect();
+    size = clamp(spot.height / SIZE.high, SIZE.least, SIZE.most);
     canvas.width = Math.round(box.width * scale);
     canvas.height = Math.round(box.height * scale);
     pen.setTransform(scale, 0, 0, scale, 0, 0);
-    pen.font = `${size}px ${FONT}`;
+    pen.font = `500 ${size}px ${FONT}`;
     pen.textBaseline = 'alphabetic';
     cellW = pen.measureText('M').width;
     cellH = Math.round(size * LEADING);
@@ -143,7 +145,6 @@ export function shrikeDisplay({ stage, onTurn }) {
     depth = new Float32Array(cols * rows);
 
     // The bird fills the stage, standing with its feet this far right of and below the stage's middle.
-    const spot = stage.getBoundingClientRect();
     const perPixel = Math.max(SHOWN.up / spot.height, SHOWN.across / spot.width);
     perCol = perPixel * cellW;
     perRow = perPixel * cellH;
@@ -465,7 +466,6 @@ export function shrikeDisplay({ stage, onTurn }) {
     const printed = (time - NOISE_FOR) / PRINT_FOR;
     if (printed < 1) unprinted(Math.floor(printed * rows));
     paint();
-    onTurn?.(((bird.facing.at % 360) + 360) % 360);
   }
 
   let started = 0;
@@ -494,7 +494,7 @@ export function shrikeDisplay({ stage, onTurn }) {
   still.addEventListener('change', settle);
 
   // The letters are measured in the page's own typeface, so it has to be here first.
-  (document.fonts?.load(`${SIZE.wide}px "IBM Plex Mono"`) ?? Promise.resolve()).catch(() => {}).then(() => {
+  (document.fonts?.load(`500 ${SIZE.most}px "IBM Plex Mono"`) ?? Promise.resolve()).catch(() => {}).then(() => {
     measure();
     settle();
     requestAnimationFrame(tick);
