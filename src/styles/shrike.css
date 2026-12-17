@@ -14,6 +14,8 @@
   /* The one thing on the page that isn't set by a machine. */
   --font-name: 'Gloock', 'Bodoni 72', Didot, Georgia, serif;
   --font-dots: 'Doto', var(--font-mono);
+
+  --again: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M4 5v5h5'/%3E%3Cpath d='M4.6 10A8 8 0 1 1 4 13.5'/%3E%3C/svg%3E");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -126,6 +128,23 @@ ul {
 .shrike__button.is-main.is-ready {
   background: var(--orange);
   color: var(--ink);
+}
+
+/* Plays the picture again: an arrow going round, in the button's own colour. */
+.shrike__button.is-again {
+  flex: none;
+  align-items: center;
+  width: 40px;
+  padding: 0;
+}
+
+.shrike__button.is-again::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--again) center / contain no-repeat;
+  mask: var(--again) center / contain no-repeat;
 }
 
 .shrike__button.is-away { visibility: hidden; }
@@ -464,4 +483,7 @@ ul {
 
   .shrike__button,
   .shrike__button.is-main { transition: none; }
+
+  /* Nothing played, so there's nothing to play again. */
+  .shrike__button.is-again { display: none; }
 }

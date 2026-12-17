@@ -87,6 +87,7 @@ function details() {
     h('dl', { class: 'shrike__rows' }, does.rows.map(row)),
   ));
 
+  const again = h('button', { class: 'shrike__button is-again', type: 'button', 'aria-label': 'Replay', title: 'Replay' });
   const back = h('button', { class: 'shrike__button', type: 'button' }, 'Back');
   const next = h('button', { class: 'shrike__button is-main', type: 'button' });
   let shown = 0;
@@ -101,7 +102,7 @@ function details() {
     h('div', { class: 'shrike__marks-bar' }, h('ol', { class: 'shrike__marks' }, marks.map(({ button }) => h('li', {}, button))), shut),
     h('div', { class: 'shrike__walk' },
       h('div', { class: 'shrike__steps', 'aria-live': 'polite' }, steps),
-      h('div', { class: 'shrike__ways' }, next, back),
+      h('div', { class: 'shrike__ways' }, again, next, back),
       scene.figure,
     ),
   );
@@ -124,6 +125,7 @@ function details() {
   }
   const on = () => (shown < DOES.length - 1 ? go(shown + 1) : dialog.close());
 
+  again.addEventListener('click', () => go(shown));
   next.addEventListener('click', on);
   back.addEventListener('click', () => go(shown - 1));
   shut.addEventListener('click', () => dialog.close());
