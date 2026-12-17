@@ -20,7 +20,7 @@ const DOES = [
   {
     sees: 'Oceans',
     acts: 'Reports dark ships',
-    lead: 'Finds ships near seabird waters that aren’t broadcasting their position.',
+    lead: 'Looks for possible oil slicks near seabird waters, and ships that aren’t broadcasting their position.',
     rows: [
       ['Input', 'Satellite radar, and the positions ships broadcast.'],
       ['Analysis', 'Finds ships that match no broadcast, and possible oil slicks.'],
