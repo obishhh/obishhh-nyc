@@ -102,7 +102,7 @@ function details() {
     h('div', { class: 'shrike__marks-bar' }, h('ol', { class: 'shrike__marks' }, marks.map(({ button }) => h('li', {}, button))), shut),
     h('div', { class: 'shrike__walk' },
       h('div', { class: 'shrike__steps', 'aria-live': 'polite' }, steps),
-      h('div', { class: 'shrike__ways' }, again, next, back),
+      h('div', { class: 'shrike__ways' }, again, back, next),
       scene.figure,
     ),
   );
@@ -119,7 +119,7 @@ function details() {
     next.replaceChildren(...(last ? ['Done'] : [h('span', { class: 'shrike__button-aside' }, 'Next:'), DOES[to + 1].sees, h('span', { 'aria-hidden': 'true' }, '→')]));
     next.classList.remove('is-ready');
     if (!to && document.activeElement === back) next.focus();
-    back.classList.toggle('is-away', !to);
+    back.disabled = !to;
     dialog.scrollTop = 0;
     scene.show(DOES[to].sees);
   }

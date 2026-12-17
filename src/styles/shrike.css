@@ -147,16 +147,23 @@ ul {
   mask: var(--again) center / contain no-repeat;
 }
 
-.shrike__button.is-away { visibility: hidden; }
+/* Nowhere to go back to: it keeps its place, so the one after it does too. */
+.shrike__button:disabled {
+  --edge: var(--ink-line);
+
+  color: var(--ink-line);
+  cursor: default;
+}
+
 .shrike__button-aside { opacity: 0.72; }
 
 @media (hover: hover) {
-  .shrike__button:hover {
+  .shrike__button:not(:disabled):hover {
     --edge: var(--orange);
     --along: 50%;
   }
 
-  .shrike__button.is-main:hover {
+  .shrike__button.is-main:not(:disabled):hover {
     background: var(--orange);
     color: var(--ink);
   }
@@ -389,7 +396,7 @@ ul {
     border: 0;
   }
 
-  /* Wide enough for any of them, so Back stays put too. */
+  /* Wide enough for any of them, so it's always the same size. */
   .shrike__walk .is-main { flex: 0 0 176px; }
 }
 
