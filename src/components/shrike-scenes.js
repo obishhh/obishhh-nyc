@@ -140,68 +140,50 @@ function inside(scanned, { image, cut }, across) {
 }
 
 const SCENES = {
-  // Two summers of one forest, read for how green they are. A line goes down comparing them and lights what lost its
-  // green; then the plan that's allowed, and what's left is the question.
+  // One forest in infrared, where living trees glow. A year on, parts of the glow flicker and go out; the plan that's
+  // allowed goes over it, and the dark patches outside are the question.
   Forests: {
-    files: ['forest-before.webp', 'forest-after.webp', 'forest-green.webp', 'forest.json'],
-    lasts: 21,
+    files: ['forest-before.webp', 'forest-green.webp', 'forest.json'],
+    lasts: 15,
     // What's worked out the first time it's drawn, done before it starts.
-    warm: [6.7, 20],
-    label: 'Satellite images of the same forest in two summers, read in infrared for how green the ground is. Compared square by square, 766 squares lost their green. Three patches of them are outside the approved logging plan and under no other permit: 3 hectares.',
+    warm: [4.45, 14],
+    label: 'A satellite image of a forest, then the same forest in infrared, where living trees glow. A year later parts of the glow have gone out. Three of the dark patches are outside the approved logging plan and under no other permit: 3 hectares.',
     credit: 'Real images, summer 2025 and 2026. Contains modified Copernicus Sentinel data.',
-    ready: ([before, after, green, { size, plan, gone, flag, ...facts }]) => ({
-      before,
-      after,
+    ready: ([photo, green, { size, plan, gone, flag, ...facts }]) => ({
+      photo,
       size,
       facts,
-      // How many squares have lost their green by each row down.
-      lost: Array.from({ length: size }, (_, row) => gone.slice(0, (row + 1) * size).split('1').length - 1),
-      green: toned(green, BONE, [70, 245], 170),
+      glow: toned(green, AMBER, [70, 245], 215),
       plan: stencil(plan, size, BONE, true),
-      found: stencil(gone, size, AMBER),
       gone: stencil(gone, size, BONE),
-      flag: stencil(flag, size, AMBER),
+      flag: stencil(flag, size, BONE),
     }),
-    draw(view, { before, after, green, lost, size, facts, plan, found, gone, flag }, seconds) {
-      const turned = through(seconds, 2.4, 3.8);
-      const read = through(seconds, 5.6, 6.6) * (1 - through(seconds, 11.2, 12.2));
-      const swept = through(seconds, 7.4, 10.6);
-      const planned = through(seconds, 12.6, 13.4);
-      const sifted = through(seconds, 15, 15.8);
-      const counted = through(seconds, 17.4, 18);
-      view.picture(before);
-      view.picture(after, { upTo: turned });
-      view.edge(turned);
-      view.scan('after', after, through(seconds, 5, 6.2), { dark: 0.8 });
-      // The same ground by how green it is.
-      if (read) {
-        view.shade(0.9 * read);
-        view.picture(green, { cut: [0, size, size, size], strong: read });
-        view.gaps();
-      }
-      view.shade(0.3 * through(seconds, 11.2, 12.2));
-      view.marks('found', found, 0.95 * (1 - sifted), swept);
-      view.edge(swept);
-      view.marks('gone', gone, 0.25 * sifted);
-      view.marks('plan', plan, 0.8 * planned);
-      view.marks('flag', flag, sifted * (0.85 + 0.15 * Math.cos(seconds * 4)));
-      view.label(0.03, 0.035, seconds < 3.1 ? 'SUMMER 2025' : 'SUMMER 2026');
-      view.label(0.03, 0.075, 'INFRARED', { strong: 0.7 * read });
-      const tally = through(seconds, 7.4, 7.8) * (1 - sifted);
-      if (tally) view.label(1, 0.035, `LOST GREEN: ${swept ? lost[Math.min(Math.floor(swept * size), size - 1)] : 0} SQUARES`, { strong: tally, amber: true });
-      if (counted) {
-        view.label(0.03, 0.9, `■ ${facts.patches} PATCHES, ${facts.hectares.toFixed(1)} HECTARES`, { strong: counted, amber: true });
-        view.label(0.03, 0.94, '  OUTSIDE THE APPROVED LINES', { strong: counted, amber: true });
-      }
+    // When what's going out is lit again, like a bulb that's failing.
+    flickers: [[4.4, 4.6], [4.8, 4.9], [5.1, 5.3], [5.5, 5.56], [5.8, 5.95], [6.2, 6.26]],
+    draw(view, { photo, glow, size, facts, plan, gone, flag }, seconds) {
+      const lit = through(seconds, 1.6, 3);
+      const later = seconds >= 4.4;
+      const planned = through(seconds, 7.2, 8);
+      const asked = through(seconds, 9.4, 10.2);
+      view.picture(photo);
+      view.picture(glow, { cut: [0, later ? size : 0, size, size], upTo: lit, back: true });
+      if (lit) view.gaps();
+      view.edge(lit);
+      if (this.flickers.some(([from, to]) => seconds >= from && seconds < to)) view.marks('gone', gone, 1);
+      view.shade(0.5 * asked);
+      view.marks('plan', plan, 0.9 * planned);
+      view.marks('flag', flag, asked * (0.85 + 0.15 * Math.cos(seconds * 4)));
+      for (const box of facts.boxes) view.brackets(box, { strong: asked });
+      view.label(0.03, 0.035, later ? 'SUMMER 2026' : 'SUMMER 2025');
+      view.label(0.03, 0.94, `■ ${facts.hectares.toFixed(1)} HECTARES, NO PERMIT`, { strong: through(seconds, 11.6, 12.2) });
     },
     says: (seconds, { facts }) => said(seconds, [
       [0, 'A forest from space, last summer.'],
-      [2.4, 'The same forest this summer.'],
-      [5, 'Shrike reads both in infrared, where healthy leaves glow.'],
-      [7.4, 'It compares them 10 meters at a time. Where the green has gone, so have the trees.'],
-      [12.6, 'The outlines are where logging was approved.'],
-      [15, 'Small patches and distant ones are set aside. No permit explains the rest.'],
-      [17.4, `${facts.patches} patches, ${facts.hectares} hectares in all. Shrike asks the state about them.`],
+      [1.6, 'In infrared, living trees glow.'],
+      [4.4, 'A year later, parts of the glow go out. Those trees are gone.'],
+      [7.2, 'The outlines are where logging was approved.'],
+      [9.4, `${facts.patches} dark patches are outside them, and no other permit explains them.`],
+      [11.6, `${facts.hectares} hectares in all. Shrike asks the state about them.`],
     ]),
   },
 
@@ -523,12 +505,18 @@ export function shrikeScene({ onPlay } = {}) {
 
   // Everything is placed from 0 to 1, across and down.
   const view = {
-    // A picture, or a `cut` of one, filling the screen or only `at` part of it, or only `upTo` some way down, or `round`.
-    picture(image, { strong = 1, cut = [0, 0, image.width, image.height], at = [0, 0, 1, 1], upTo = 1, sharp = false, round = false } = {}) {
+    // A picture, or a `cut` of one, filling the screen or only `at` part of it, or only `upTo` some way down, or `round`,
+    // or with black at its `back`.
+    picture(image, { strong = 1, cut = [0, 0, image.width, image.height], at = [0, 0, 1, 1], upTo = 1, sharp = false, round = false, back = false } = {}) {
       if (strong <= 0 || upTo <= 0) return;
       const [x, y, wide, high] = cut;
       const [left, top, across, down] = at;
       pen.save();
+      // On black, where the picture has gaps in it.
+      if (back) {
+        pen.fillStyle = `rgb(${NIGHT})`;
+        pen.fillRect(left * side, top * side, across * side, down * side * upTo);
+      }
       if (round) {
         pen.beginPath();
         pen.arc((left + across / 2) * side, (top + down / 2) * side, (across / 2) * side, 0, Math.PI * 2);
