@@ -8,7 +8,7 @@ src/pages/mock.js
 src/pages/deck-mock.js
 src/styles/mock.css
 src/styles/deck-mock.css
-# The cards and their photos, kept off the site while Shrike/1 has the front (a copy is in obishhh-nyc-db-backup).
+# The cards and their photos, kept off the site while it’s under wraps (a copy is in obishhh-nyc-db-backup).
 src/data/binder.json
 src/data/deck.json
 src/data/pokedex.json

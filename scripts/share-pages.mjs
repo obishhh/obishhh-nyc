@@ -262,7 +262,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const page = await browser.newPage({ viewport: { width: STAGE.width, height: STAGE.height }, deviceScaleFactor: STAGE.scale });
   const saving = await browser.newPage({ viewport: { width: 400, height: 500 }, deviceScaleFactor: SAVE_SCALE });
   for (const each of [page, saving]) {
-    // ?binder: the home page itself, even while it's sending everyone on to Shrike/1 (src/pages/front.js).
+    // ?binder: the home page itself, even while every page shows only "tbd" (src/pages/front.js).
     await each.goto(`http://127.0.0.1:${server.address().port}/?binder`);
     await each.waitForLoadState('networkidle');
   }

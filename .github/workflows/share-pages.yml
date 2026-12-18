@@ -1,5 +1,5 @@
 # Keeps a page for every published card, so a link to one shows that card in a message (see scripts/share-pages.mjs).
-# Paused while Shrike/1 has the front of the site and the cards are kept off it: runs only by hand, from the Actions tab
+# Paused while the site is under wraps and the cards are kept off it: runs only by hand, from the Actions tab
 # ("Run workflow"), and only once src/data/ is back. A run with nothing new commits nothing.
 name: Share pages
 
