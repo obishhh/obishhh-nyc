@@ -256,7 +256,7 @@ html:has(.shrike__details[open]) .shrike__frame { view-transition-name: none; }
   animation-delay: 0.2s;
 }
 
-/* All six along the top: the ones behind, the one that's playing, and the ones to come. Press any to go to it. */
+/* All five along the top: the ones behind, the one that's playing, and the ones to come. Press any to go to it. */
 .shrike__marks-bar {
   display: flex;
   gap: 16px;
@@ -266,7 +266,7 @@ html:has(.shrike__details[open]) .shrike__frame { view-transition-name: none; }
 .shrike__marks {
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 5px;
 }
 

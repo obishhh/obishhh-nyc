@@ -3,7 +3,7 @@ import { shrikeDisplay } from './shrike-display.js';
 import { fetched, prepare, shrikeScene } from './shrike-scenes.js';
 import { shrikeSpecs } from './shrike-specs.js';
 
-// What it does, in six: what it watches, the point of it in a line or two, then how it works, from what it looks at to
+// What it does, in five: what it watches, the point of it in a line or two, then how it works, from what it looks at to
 // what it does about it. Nothing here names a place, a company or a person: keep it so.
 const DOES = [
   {
@@ -35,15 +35,6 @@ const DOES = [
     ],
   },
   {
-    sees: 'Lobbyists',
-    lead: 'Tracks who meets with the White House about rules that affect birds, and tips off reporters.',
-    rows: [
-      ['Input', 'The public log of White House meetings.'],
-      ['Analysis', 'Finds the ones about birds, and who asked for them.'],
-      ['Action', 'Tips off reporters: the rule, the date, who was there.'],
-    ],
-  },
-  {
     sees: 'Polluters',
     lead: 'Asks regulators why long-term polluters haven’t been penalized, and tips off reporters if they don’t answer.',
     rows: [
@@ -72,7 +63,7 @@ function turn(change) {
   document.startViewTransition(change);
 }
 
-// The six, one after another over the whole page: all of them along the top, and the way on always in the same place.
+// The five, one after another over the whole page: all of them along the top, and the way on always in the same place.
 function details() {
   const marks = DOES.map((does, each) => {
     const played = h('span', { class: 'shrike__mark-played' });

@@ -43,15 +43,8 @@ const SPECS = [
     name: 'The paper trail',
     figure: '450 MB',
     of: 'of EPA records, every week',
-    how: 'Boiled down to the few polluters that keep breaking the law and never pay for it. Then it follows their political money.',
-    kit: ['ECHO', 'FEC', 'Federal Register', 'eBird'],
-  },
-  {
-    name: 'The guest list',
-    figure: '12866',
-    of: 'the executive order',
-    how: 'It makes the White House log who comes to lobby on a rule. Shrike matches the names to the rules that touch birds.',
-    kit: ['OIRA', 'EO 12866 meetings'],
+    how: 'Boiled down to the few polluters that keep breaking the law and never pay for it.',
+    kit: ['ECHO', 'Federal Register', 'eBird'],
   },
   {
     name: 'Fact check',

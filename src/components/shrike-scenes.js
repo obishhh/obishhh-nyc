@@ -10,7 +10,6 @@ const PACE = 1000 / 24;
 const SPEED = 1.6;
 // How many lights a square can be.
 const STEPS = 7;
-const BLOCK = '█';
 const BONE = '232, 226, 210';
 const AMBER = '240, 166, 58';
 const NIGHT = '11, 12, 11';
@@ -24,7 +23,6 @@ const through = (seconds, from, to) => clamp((seconds - from) / (to - from));
 const smooth = (part) => part * part * (3 - 2 * part);
 // The last of [from second, words] that has come round.
 const said = (seconds, lines) => lines.findLast(([from]) => seconds >= from)[1];
-const bar = (length) => BLOCK.repeat(length);
 
 const loaded = new Map();
 function load(file) {
@@ -378,41 +376,6 @@ const SCENES = {
       [20.8, `After dark the lowest ${night.layers.filter((layer) => layer.flying).length} fly faster than the wind. Those are birds.`],
       [24, 'The layers that only drift are dropped.'],
       [26.9, `What’s left is birds: ${night.frames.at(-1).birds} over every square kilometer. A big night, so Shrike asks buildings to go dark.`],
-    ]),
-  },
-
-  // The sign-in sheet for one meeting.
-  Lobbyists: {
-    files: ['house.webp'],
-    lasts: 16,
-    label: 'The White House from above, and the public record of one meeting, names blocked out, with who asked for it picked out.',
-    credit: 'A real meeting record, names blocked out. Aerial photo: USDA, 2025.',
-    ready: ([house]) => ({ house }),
-    draw(view, { house }, seconds) {
-      view.picture(house);
-      view.scan('house', house, through(seconds, 1.2, 2.4));
-      view.shade(0.5 * through(seconds, 2.4, 3));
-      const name = (first, last) => `  ${bar(first)} ${bar(last)}`.padEnd(21);
-      view.page([
-        [['MEETING RECORD', 0.6]],
-        [],
-        [['RULE      ', 0.6], ['Listing endangered species', 0.95]],
-        [['          and designating ', 0.95], ['critical habitat', 0.95, 5]],
-        [['STATUS    ', 0.6], ['Proposed', 0.95]],
-        [['ASKED BY  ', 0.6], [`${bar(8)} ${bar(9)} `, 0.6, 8], ['oil industry', 0.95, 8]],
-        [],
-        [['IN THE ROOM', 0.6]],
-        ...[[4, 7], [9, 7], [5, 7], [4, 8]].map(([first, last]) => [[name(first, last), 0.6, 10.5], ['oil industry', 0.95, 10.5]]),
-        ...[[6, 9], [4, 6], [5, 5]].map(([first, last]) => [[name(first, last), 0.4], ['government', 0.6]]),
-        [['  and 9 more from government', 0.6]],
-      ], seconds - 2.4);
-    },
-    says: (seconds) => said(seconds, [
-      [0, 'Anyone can ask to discuss a coming rule here.'],
-      [2.6, 'Every meeting goes in a public log.'],
-      [5, 'Shrike looks for rules that affect birds.'],
-      [8, 'Then who asked for the meeting.'],
-      [10.5, 'And who was in the room. Reporters get all of it.'],
     ]),
   },
 
