@@ -109,6 +109,35 @@ function toned(image, colour, [black, white] = [10, 165], most = 240) {
   return canvas;
 }
 
+// The top square of a `toned` sheet, coming on a part at a time: where the grey picture is lightest first, the darkest
+// last. Gives what draws it when some share of it is on.
+function rising(grey, sheet, size) {
+  const lights = h('canvas', { width: size, height: size }).getContext('2d', { willReadFrequently: true });
+  lights.drawImage(grey, 0, 0);
+  const light = lights.getImageData(0, 0, size, size).data;
+  const canvas = h('canvas', { width: size, height: size });
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  pen.drawImage(sheet, 0, 0);
+  const dots = pen.getImageData(0, 0, size, size);
+  const full = Uint8Array.from({ length: size * size }, (_, at) => dots.data[at * 4 + 3]);
+  // How far down the order each dot is, from 0 (lightest) to 1.
+  const order = [...full.keys()].sort((one, other) => light[other * 4] - light[one * 4]);
+  const turn = new Float32Array(size * size);
+  order.forEach((at, place) => { turn[at] = place / order.length; });
+  const SOFT = 0.12;
+  let shown = -1;
+  return (share) => {
+    const now = Math.round(clamp(share) * 240) / 240;
+    if (now !== shown) {
+      shown = now;
+      const reach = now * (1 + SOFT);
+      for (let at = 0; at < full.length; at += 1) dots.data[at * 4 + 3] = full[at] * clamp((reach - turn[at]) / SOFT);
+      pen.putImageData(dots, 0, 0);
+    }
+    return canvas;
+  };
+}
+
 // Gets a scene's pictures in and worked out, once, so it's there the moment it's shown.
 const prepared = new Map();
 export function prepare(name) {
@@ -140,50 +169,51 @@ function inside(scanned, { image, cut }, across) {
 }
 
 const SCENES = {
-  // One forest in infrared, where living trees glow. A year on, parts of the glow flicker and go out; the plan that's
-  // allowed goes over it, and the dark patches outside are the question.
+  // A forest lights up in infrared, where living trees glow: the greenest ground first, bare ground never. A year on
+  // the glow has faded in places; the plan that's allowed goes over it, and the dark patches outside are the question.
   Forests: {
     files: ['forest-before.webp', 'forest-green.webp', 'forest.json'],
-    lasts: 15,
+    lasts: 17,
     // What's worked out the first time it's drawn, done before it starts.
-    warm: [4.45, 14],
-    label: 'A satellite image of a forest, then the same forest in infrared, where living trees glow. A year later parts of the glow have gone out. Three of the dark patches are outside the approved logging plan and under no other permit: 3 hectares.',
+    warm: [3, 8, 16],
+    label: 'A satellite image of a forest. It lights up in infrared, the healthiest trees first, until the whole living forest glows and only bare ground is dark. A year later the glow has faded in places. Three of the dark patches are outside the approved logging plan and under no other permit: 3 hectares.',
     credit: 'Real images, summer 2025 and 2026. Contains modified Copernicus Sentinel data.',
-    ready: ([photo, green, { size, plan, gone, flag, ...facts }]) => ({
-      photo,
-      size,
-      facts,
-      glow: toned(green, AMBER, [70, 245], 215),
-      plan: stencil(plan, size, BONE, true),
-      gone: stencil(gone, size, BONE),
-      flag: stencil(flag, size, BONE),
-    }),
-    // When what's going out is lit again, like a bulb that's failing.
-    flickers: [[4.4, 4.6], [4.8, 4.9], [5.1, 5.3], [5.5, 5.56], [5.8, 5.95], [6.2, 6.26]],
-    draw(view, { photo, glow, size, facts, plan, gone, flag }, seconds) {
-      const lit = through(seconds, 1.6, 3);
-      const later = seconds >= 4.4;
-      const planned = through(seconds, 7.2, 8);
-      const asked = through(seconds, 9.4, 10.2);
+    ready: ([photo, green, { size, plan, gone, flag, ...facts }]) => {
+      const glow = toned(green, AMBER, [70, 245], 215);
+      return {
+        photo,
+        size,
+        facts,
+        glow,
+        rise: rising(green, glow, size),
+        plan: stencil(plan, size, BONE, true),
+        flag: stencil(flag, size, BONE),
+      };
+    },
+    draw(view, { photo, glow, rise, size, facts, plan, flag }, seconds) {
+      const lit = through(seconds, 1.6, 5.4);
+      const later = smooth(through(seconds, 7, 9.2));
+      const planned = through(seconds, 10, 10.8);
+      const asked = through(seconds, 12.2, 13);
       view.picture(photo);
-      view.picture(glow, { cut: [0, later ? size : 0, size, size], upTo: lit, back: true });
+      view.shade(smooth(lit));
+      view.picture(rise(lit));
+      view.picture(glow, { cut: [0, size, size, size], back: true, strong: later });
       if (lit) view.gaps();
-      view.edge(lit);
-      if (this.flickers.some(([from, to]) => seconds >= from && seconds < to)) view.marks('gone', gone, 1);
       view.shade(0.5 * asked);
       view.marks('plan', plan, 0.9 * planned);
       view.marks('flag', flag, asked * (0.85 + 0.15 * Math.cos(seconds * 4)));
       for (const box of facts.boxes) view.brackets(box, { strong: asked });
-      view.label(0.03, 0.035, later ? 'SUMMER 2026' : 'SUMMER 2025');
-      view.label(0.03, 0.94, `■ ${facts.hectares.toFixed(1)} HECTARES, NO PERMIT`, { strong: through(seconds, 11.6, 12.2) });
+      view.label(0.03, 0.035, later < 0.5 ? 'SUMMER 2025' : 'SUMMER 2026');
+      view.label(0.03, 0.94, `■ ${facts.hectares.toFixed(1)} HECTARES, NO PERMIT`, { strong: through(seconds, 14.2, 14.8) });
     },
     says: (seconds, { facts }) => said(seconds, [
       [0, 'A forest from space, last summer.'],
-      [1.6, 'In infrared, living trees glow.'],
-      [4.4, 'A year later, parts of the glow go out. Those trees are gone.'],
-      [7.2, 'The outlines are where logging was approved.'],
-      [9.4, `${facts.patches} dark patches are outside them, and no other permit explains them.`],
-      [11.6, `${facts.hectares} hectares in all. Shrike asks the state about them.`],
+      [1.6, 'In infrared, living trees glow. The healthiest light up first.'],
+      [7, 'A year later, the glow has faded in places. Those trees are gone.'],
+      [10, 'The outlines are where logging was approved.'],
+      [12.2, `${facts.patches} dark patches are outside them, and no other permit explains them.`],
+      [14.2, `${facts.hectares} hectares in all. Shrike asks the state about them.`],
     ]),
   },
 
@@ -514,7 +544,7 @@ export function shrikeScene({ onPlay } = {}) {
       pen.save();
       // On black, where the picture has gaps in it.
       if (back) {
-        pen.fillStyle = `rgb(${NIGHT})`;
+        pen.fillStyle = `rgba(${NIGHT}, ${clamp(strong)})`;
         pen.fillRect(left * side, top * side, across * side, down * side * upTo);
       }
       if (round) {
