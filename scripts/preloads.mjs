@@ -15,7 +15,6 @@ const PAGES = [
   { page: 'admin/index.html', entry: 'admin/main.js' },
   { page: 'credits/index.html', entry: 'src/pages/credits.js' },
   { page: '404.html', entry: 'src/pages/missing.js' },
-  { page: 'shrike/1/index.html', entry: 'src/pages/shrike.js' },
 ];
 const START = '<!-- modules: written by scripts/preloads.mjs -->';
 const END = '<!-- /modules -->';

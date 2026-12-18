@@ -10,4 +10,4 @@ Each published deck card and article has a page of its own, so a link to it show
 
 The energy notes’ paintings are made once, by `node scripts/energy-art.mjs [type …]`, into `assets/energy/`. Both scripts draw in a browser: `npm i --no-save playwright` first.
 
-[Shrike/1](https://obishhh.nyc/shrike/1/) has a page of its own. `src/pages/front.js` holds a switch, on for now, that gives it the front of the site: while it’s `true`, every other page sends its visitor there, the editor’s room included. Add `?binder` to an address to see the binder anyway. Set it to `false` to bring the binder back.
+[Shrike/1](https://shrike1.org) has moved to its own site and repo (`obishhh/shrike1`); `/shrike/1/` here only forwards there. `src/pages/front.js` holds a switch, on for now, that gives it the front of the site: while it’s `true`, every other page sends its visitor there, the editor’s room included. Add `?binder` to an address to see the binder anyway. Set it to `false` to bring the binder back.
