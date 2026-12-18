@@ -25,8 +25,6 @@ const smooth = (part) => part * part * (3 - 2 * part);
 // The last of [from second, words] that has come round.
 const said = (seconds, lines) => lines.findLast(([from]) => seconds >= from)[1];
 const bar = (length) => BLOCK.repeat(length);
-// A day as it's said on a label.
-const date = (day) => new Date(`${day}T12:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).toUpperCase();
 
 const loaded = new Map();
 function load(file) {
@@ -111,15 +109,6 @@ function toned(image, colour, [black, white] = [10, 165], most = 240) {
   return canvas;
 }
 
-// How light each dot of a grey picture is, from 0 to 1, row after row.
-function shades(image) {
-  const canvas = h('canvas', { width: image.width, height: image.height });
-  const pen = canvas.getContext('2d', { willReadFrequently: true });
-  pen.drawImage(image, 0, 0);
-  const dots = pen.getImageData(0, 0, image.width, image.height).data;
-  return Float32Array.from({ length: image.width * image.height }, (_, at) => dots[at * 4] / 255);
-}
-
 // Gets a scene's pictures in and worked out, once, so it's there the moment it's shown.
 const prepared = new Map();
 export function prepare(name) {
@@ -130,6 +119,11 @@ export function prepare(name) {
     prepared.set(name, made);
   }
   return prepared.get(name);
+}
+
+// Gets a scene's files in and no more. Working them out holds the page up a moment, so that waits till nothing's moving.
+export function fetched(name) {
+  return Promise.all(SCENES[name].files.map(load));
 }
 
 // Only those of a picture's squares that are light in a stencil, on black.
@@ -146,75 +140,55 @@ function inside(scanned, { image, cut }, across) {
 }
 
 const SCENES = {
-  // Two summers of one forest, read for how green they are. A line goes down them comparing the two, and counts what
-  // lost its green. The permits go over that, and what none of them explains is the question.
+  // Two summers of one forest, read for how green they are. A line goes down comparing them and lights what lost its
+  // green; then the plan that's allowed, and what's left is the question.
   Forests: {
     files: ['forest-before.webp', 'forest-after.webp', 'forest-green.webp', 'forest.json'],
-    lasts: 25,
-    label: 'Satellite images of the same forest in two summers, three passes from each, read in infrared for how green the ground is. Compared line by line, 766 squares of ground lost their green. Under the approved logging plan and 116 other permits nearby, 3 patches are left that none of them explains: 3 hectares outside the lines.',
-    credit: 'Real images, summer 2025 and 2026. Contains modified Copernicus Sentinel data. Permits as the state maps them.',
-    ready: ([before, after, green, { size, plan, gone, flag, other, ...facts }]) => ({
+    lasts: 21,
+    // What's worked out the first time it's drawn, done before it starts.
+    warm: [6.7, 20],
+    label: 'Satellite images of the same forest in two summers, read in infrared for how green the ground is. Compared square by square, 766 squares lost their green. Three patches of them are outside the approved logging plan and under no other permit: 3 hectares.',
+    credit: 'Real images, summer 2025 and 2026. Contains modified Copernicus Sentinel data.',
+    ready: ([before, after, green, { size, plan, gone, flag, ...facts }]) => ({
       before,
       after,
       size,
       facts,
       // How many squares have lost their green by each row down.
       lost: Array.from({ length: size }, (_, row) => gone.slice(0, (row + 1) * size).split('1').length - 1),
-      light: shades(green),
       green: toned(green, BONE, [70, 245], 170),
       plan: stencil(plan, size, BONE, true),
       found: stencil(gone, size, AMBER),
       gone: stencil(gone, size, BONE),
       flag: stencil(flag, size, AMBER),
-      other: stencil(other, size, BONE),
     }),
-    draw(view, { before, after, green, light, lost, size, facts, plan, found, gone, flag, other }, seconds) {
+    draw(view, { before, after, green, lost, size, facts, plan, found, gone, flag }, seconds) {
       const turned = through(seconds, 2.4, 3.8);
-      const scanned = through(seconds, 5, 6.2);
-      const read = through(seconds, 6.4, 7.2) * (1 - through(seconds, 14.8, 15.8));
-      // One summer then the other, turn about, to see what's changed.
-      const blinking = seconds >= 8.4 && seconds < 10.4;
-      const year = blinking ? Math.floor((seconds - 8.4) / 0.5) % 2 : 1;
-      const swept = through(seconds, 10.8, 14.4);
-      const permits = through(seconds, 16.2, 17);
-      const sifted = through(seconds, 18.6, 19.4);
-      const counted = through(seconds, 21.4, 22);
+      const read = through(seconds, 5.6, 6.6) * (1 - through(seconds, 11.2, 12.2));
+      const swept = through(seconds, 7.4, 10.6);
+      const planned = through(seconds, 12.6, 13.4);
+      const sifted = through(seconds, 15, 15.8);
+      const counted = through(seconds, 17.4, 18);
       view.picture(before);
       view.picture(after, { upTo: turned });
       view.edge(turned);
-      view.scan('after', after, scanned, { dark: 0.8 });
+      view.scan('after', after, through(seconds, 5, 6.2), { dark: 0.8 });
+      // The same ground by how green it is.
       if (read) {
         view.shade(0.9 * read);
-        view.picture(green, { cut: [0, year * size, size, size], strong: read });
+        view.picture(green, { cut: [0, size, size, size], strong: read });
         view.gaps();
       }
-      view.shade(0.3 * through(seconds, 14.8, 15.8));
+      view.shade(0.3 * through(seconds, 11.2, 12.2));
       view.marks('found', found, 0.95 * (1 - sifted), swept);
+      view.edge(swept);
       view.marks('gone', gone, 0.25 * sifted);
-      view.marks('other', other, 0.14 * permits);
-      view.marks('plan', plan, 0.8 * permits);
+      view.marks('plan', plan, 0.8 * planned);
       view.marks('flag', flag, sifted * (0.85 + 0.15 * Math.cos(seconds * 4)));
-
-      // The line comparing them, and under it how green each summer was along that line.
-      const row = Math.min(Math.floor(swept * size), size - 1);
-      const tracing = through(seconds, 10.4, 10.8) * (1 - through(seconds, 14.4, 14.8));
-      if (tracing) {
-        const [top, high] = [0.8, 0.2];
-        view.edge(swept);
-        view.panel([0, top, 1, high], tracing);
-        for (const summer of [0, 1]) {
-          const along = Array.from({ length: size }, (_, col) => [(col + 0.5) / size, top + 0.05 + (1 - light[(summer * size + row) * size + col]) * (high - 0.07)]);
-          view.line(along, { strong: tracing * (summer ? 1 : 0.6), amber: summer === 1 });
-        }
-        view.label(0.03, top + 0.012, 'HOW GREEN, ALONG THE LINE', { strong: 0.7 * tracing });
-        view.label(0.6, top + 0.012, '2025', { strong: 0.7 * tracing });
-        view.label(0.72, top + 0.012, '2026', { strong: tracing, amber: true });
-      }
-
-      view.label(0.03, 0.035, seconds < 3.1 || (blinking && !year) ? 'SUMMER 2025' : 'SUMMER 2026');
-      view.label(0.03, 0.075, 'INFRARED, 3 PASSES BLENDED', { strong: 0.7 * read });
-      const tally = through(seconds, 10.8, 11.2) * (1 - counted);
-      if (tally) view.label(1, 0.035, sifted < 0.5 ? `LOST GREEN: ${swept ? lost[row] : 0} SQUARES` : `NO PERMIT: ${facts.left} SQUARES`, { strong: tally, amber: true });
+      view.label(0.03, 0.035, seconds < 3.1 ? 'SUMMER 2025' : 'SUMMER 2026');
+      view.label(0.03, 0.075, 'INFRARED', { strong: 0.7 * read });
+      const tally = through(seconds, 7.4, 7.8) * (1 - sifted);
+      if (tally) view.label(1, 0.035, `LOST GREEN: ${swept ? lost[Math.min(Math.floor(swept * size), size - 1)] : 0} SQUARES`, { strong: tally, amber: true });
       if (counted) {
         view.label(0.03, 0.9, `■ ${facts.patches} PATCHES, ${facts.hectares.toFixed(1)} HECTARES`, { strong: counted, amber: true });
         view.label(0.03, 0.94, '  OUTSIDE THE APPROVED LINES', { strong: counted, amber: true });
@@ -223,38 +197,26 @@ const SCENES = {
     says: (seconds, { facts }) => said(seconds, [
       [0, 'A forest from space, last summer.'],
       [2.4, 'The same forest this summer.'],
-      [5, 'Shrike reads it in infrared, where healthy leaves glow.'],
-      [8.4, 'It blends three passes from each summer, so no cloud or shadow fools it.'],
-      [10.8, 'Then it compares the two, line by line. Where the green drops sharply, trees are gone.'],
-      [14.6, `${facts.lost} squares of them, each 10 meters wide.`],
-      [16.2, `Over those go the approved plan’s lines, and ${facts.maps} other permits the state has mapped nearby.`],
-      [18.6, 'Whatever a permit explains is set aside. So are small patches, and distant ones.'],
-      [21.4, `${facts.patches} patches are left, ${facts.hectares} hectares in all. Shrike asks the state about them.`],
+      [5, 'Shrike reads both in infrared, where healthy leaves glow.'],
+      [7.4, 'It compares them 10 meters at a time. Where the green has gone, so have the trees.'],
+      [12.6, 'The outlines are where logging was approved.'],
+      [15, 'Small patches and distant ones are set aside. No permit explains the rest.'],
+      [17.4, `${facts.patches} patches, ${facts.hectares} hectares in all. Shrike asks the state about them.`],
     ]),
   },
 
-  // One pass of a radar satellite: the ships in it, and which said they were there. Then ninety days of passes run by,
-  // leaving every hull where it was seen, and a ring goes out from the colony to say which of them count.
+  // One pass of a radar satellite: the ships in it, which said they were there, and where the other one was.
   Oceans: {
     files: ['sea.webp', 'ships.webp', 'sea.json'],
-    lasts: 28,
-    label: 'A satellite radar picture of the Mendocino coast with two ships. One broadcasts its position. The other does not. Ninety days of passes are run through: hulls near shore are dropped, and so are those more than 25 km from a seabird colony. One is left, inside a marine sanctuary, 5 km from the colony.',
+    lasts: 20,
+    warm: [3.3],
+    label: 'A satellite radar picture of the Mendocino coast with two ships. One broadcasts its position. The other does not, and is inside a marine sanctuary, 5 km from a seabird colony.',
     credit: 'One real pass, October 2026. Contains modified Copernicus Sentinel data. Ships from Global Fishing Watch.',
-    ready: ([sea, ships, places]) => {
-      const from = Date.parse(`${places.seen.from}T12:00Z`);
-      const days = places.days.map((day) => ({ ...day, part: (Date.parse(`${day.at}T12:00Z`) - from) / (places.seen.days * 864e5) }));
-      return { sea, ships, ...places, days, from };
-    },
-    draw(view, { sea, ships, sanctuary, dark, known, colony, days, seen, from }, seconds) {
-      const sorted = through(seconds, 6.8, 7.4);
-      const away = 1 - through(seconds, 9.2, 9.6);
-      const run = through(seconds, 10.2, 14.4);
-      const lapse = through(seconds, 9.8, 10.2) * (1 - through(seconds, 19.8, 20.4));
-      const shored = through(seconds, 14.8, 15.4);
-      const reach = smooth(through(seconds, 17.2, 18.6));
-      const ranged = through(seconds, 18.4, 19);
-      const lined = through(seconds, 21, 22);
-      const near = through(seconds, 23.4, 24.1);
+    ready: ([sea, ships, places]) => ({ sea, ships, ...places }),
+    draw(view, { sea, ships, sanctuary, dark, known, colony }, seconds) {
+      const sorted = through(seconds, 7, 7.6);
+      const lined = through(seconds, 10, 11);
+      const near = through(seconds, 13.2, 13.9);
       view.picture(sea);
       view.scan('sea', sea, through(seconds, 1.8, 3.2), { dark: 1.5 });
       view.shade(0.35 * sorted);
@@ -265,78 +227,38 @@ const SCENES = {
         view.label(0.03, 0.235, 'MARINE SANCTUARY', { strong: lined, amber: true });
       }
 
-      // Every hull seen here in ninety days, left where it was: the ones that broadcast, and the ones that didn't.
-      if (lapse) {
-        for (const day of days) {
-          const shown = through(run, day.part, day.part + 0.02) * lapse;
-          const flash = 2 + 2 * (1 - through(run, day.part, day.part + 0.06));
-          for (const spot of day.known) if (spot !== known) view.spot(spot, { size: flash, strong: 0.55 * shown });
-          for (const [x, y, why] of day.silent) {
-            if (why === 'near') continue;
-            const out = why === 'shore' ? shored : ranged;
-            view.spot([x, y], { size: flash, strong: shown * (1 - 0.7 * out), amber: out < 0.5 });
-            if (why === 'shore') view.label(x + 0.02, y - 0.05, 'TOO NEAR SHORE', { strong: shored * lapse });
-          }
-        }
-        // The ninety days, and how far through them it's got.
-        const [left, wide, down] = [0.05, 0.9, 0.955];
-        view.panel([0, 0.885, 1, 0.115], lapse);
-        view.line([[left, down], [left + wide, down]], { strong: 0.5 * lapse });
-        for (const day of days) view.spot([left + day.part * wide, down], { size: 1, strong: lapse * (day.part <= run ? 1 : 0.35), amber: day.silent.length > 0 && day.part <= run });
-        view.line([[left + run * wide, down - 0.022], [left + run * wide, down + 0.022]], { strong: lapse, amber: true });
-        view.label(left + run * wide - 0.04, 0.895, date(new Date(from + run * seen.days * 864e5).toISOString().slice(0, 10)), { strong: lapse, amber: true });
-        view.label(1, 0.035, `DAY ${Math.round(run * seen.days)} OF ${seen.days}`, { strong: lapse });
-      }
-
-      // How far from the colony still counts.
-      const ringed = through(seconds, 17.2, 17.5) * (1 - through(seconds, 19.8, 20.4));
-      if (ringed) {
-        const far = (25 / 5) * Math.hypot(dark[0] - colony[0], dark[1] - colony[1]);
-        view.ring(colony, far * reach, { strong: 0.8 * ringed, amber: true });
-        view.label(colony[0] - far * reach * 0.82, colony[1] - far * reach * 0.62, '25 KM', { strong: ringed * through(reach, 0.9, 1), amber: true });
-      }
-
-      const ships2 = [[known, 1, 0.04], [dark, 0, 0.31]];
-      ships2.forEach(([spot, at], order) => {
-        const seen2 = through(seconds, 3.6 + order * 1.2, 4 + order * 1.2);
+      // Each ship, and the radar's own picture of it up close: a square round it comes away and grows.
+      [[known, 1, 0.04], [dark, 0, 0.31]].forEach(([spot, at, left], order) => {
+        const from = 3.6 + order * 1.2;
+        const seen = through(seconds, from, from + 0.3);
+        if (!seen) return;
         const silent = at === 0 && sorted > 0;
-        view.cell(spot, 2, { strong: seen2 * (silent ? 0.7 + 0.3 * Math.cos(seconds * 5) : 1 - 0.45 * sorted), amber: silent });
-      });
-      view.brackets([dark[0] - 0.024, dark[1] - 0.024, 0.048, 0.048], { strong: through(seconds, 19.8, 20.4), amber: true });
-
-      // Each ship up close, in the radar's own picture of it: a square round it comes away and grows.
-      ships2.forEach(([spot, at, left], order) => {
-        const start = 3.6 + order * 1.2;
-        const strong = through(seconds, start, start + 0.3) * away;
-        if (!strong) return;
-        const silent = at === 0 && sorted > 0;
-        const grown = smooth(through(seconds, start + 0.4, start + 1.4));
+        const strong = seen * (silent ? 1 : 1 - 0.45 * sorted);
+        const grown = smooth(through(seconds, from + 0.4, from + 1.4));
         const there = [spot[0] - 0.024, spot[1] - 0.024, 0.048, 0.048];
         const here = [left, 0.67, 0.23, 0.23].map((to, each) => there[each] + (to - there[each]) * grown);
-        view.picture(ships, { strong, cut: [at * 200 + 50, 50, 100, 100], at: here, sharp: true });
-        view.brackets(here, { strong: strong * (silent ? 1 : 1 - 0.45 * sorted), amber: silent });
-        view.label(left, 0.915, at ? 'BROADCASTING' : 'NO BROADCAST', { strong: sorted * strong * (silent ? 1 : 0.55), amber: silent });
+        view.cell(spot, 2, { strong: strong * (silent ? 0.7 + 0.3 * Math.cos(seconds * 5) : 1), amber: silent });
+        if (silent) view.brackets(there, { strong: sorted, amber: true });
+        view.picture(ships, { strong: seen, cut: [at * 200 + 50, 50, 100, 100], at: here, sharp: true });
+        view.brackets(here, { strong, amber: silent });
+        view.label(left, 0.915, at ? 'BROADCASTING' : 'NO BROADCAST', { strong: sorted * strong, amber: silent });
       });
 
-      const colonied = Math.max(through(seconds, 17.2, 17.6), near);
-      if (colonied) {
+      if (near) {
         view.line([dark, colony], { strong: near, amber: true });
-        view.cell(colony, 2, { strong: colonied });
-        view.label(colony[0] + 0.02, colony[1] - 0.105, 'ANCHOR BAY', { strong: colonied });
-        view.label(colony[0] + 0.02, colony[1] - 0.068, 'SEABIRD COLONY', { strong: colonied });
+        view.cell(colony, 2, { strong: near });
+        view.label(colony[0] + 0.02, colony[1] - 0.105, 'ANCHOR BAY', { strong: near });
+        view.label(colony[0] + 0.02, colony[1] - 0.068, 'SEABIRD COLONY', { strong: near });
         view.label(dark[0] + 0.035, dark[1] + 0.02, '5 KM', { strong: near, amber: true });
       }
     },
-    says: (seconds, { seen }) => said(seconds, [
+    says: (seconds) => said(seconds, [
       [0, 'The Mendocino coast, on satellite radar. It sees through cloud and dark.'],
-      [3.6, 'Steel hulls bounce the beam back, so ships show up as bright dots.'],
-      [6.8, 'One is broadcasting who it is. The other isn’t.'],
-      [9.8, `One pass proves little. So Shrike runs back through ${seen.days} days of them.`],
-      [14.8, `Across the region, ${seen.silent} hulls matched no broadcast. ${seen.fixed} never moved: buoys. ${seen.shore} hugged the shore: rocks, or surf.`],
-      [17.2, 'Of the rest, it keeps what came within 25 km of a seabird colony.'],
-      [19.8, 'Here, that leaves one ship.'],
-      [21, 'It’s inside a marine sanctuary.'],
-      [23.4, 'And 5 km from the colony. So Shrike reports it to the sanctuary.'],
+      [3.6, 'Steel hulls bounce the beam back, so ships show up bright.'],
+      [7, 'Each is checked against the positions ships broadcast. One matches. The other doesn’t.'],
+      [10, 'And it’s inside a marine sanctuary.'],
+      [13.2, 'It’s 5 km from the Anchor Bay seabird colony.'],
+      [16.8, 'So Shrike reports it to the sanctuary.'],
     ]),
   },
 
@@ -647,26 +569,6 @@ export function shrikeScene({ onPlay } = {}) {
       pen.drawImage(image, ...(cut ?? [0, 0, image.width, image.height]), x - across, y - down, across * 2, down * 2);
       pen.restore();
     },
-    // A circle round a spot.
-    ring([x, y], reach, { strong = 1, amber = false } = {}) {
-      if (strong <= 0 || reach <= 0) return;
-      pen.beginPath();
-      pen.arc(x * side, y * side, reach * side, 0, Math.PI * 2);
-      pen.strokeStyle = ink(strong, amber);
-      pen.lineWidth = 1;
-      pen.stroke();
-    },
-    // A dark strip to draw a reading on.
-    panel([left, top, wide, high], strong = 1) {
-      pen.fillStyle = `rgba(${NIGHT}, ${0.9 * clamp(strong)})`;
-      pen.fillRect(left * side, top * side, wide * side, high * side);
-    },
-    // A dot, wherever it falls.
-    spot([x, y], { size = 2, strong = 1, amber = false } = {}) {
-      const wide = size * cell;
-      pen.fillStyle = ink(strong, amber);
-      pen.fillRect(Math.round(x * side - wide / 2), Math.round(y * side - wide / 2), wide, wide);
-    },
     // A plain block.
     bar([left, top, wide, high], { strong = 1, amber = false } = {}) {
       pen.fillStyle = ink(strong, amber);
@@ -897,10 +799,11 @@ export function shrikeScene({ onPlay } = {}) {
     if (asked !== mine || !canvas.offsetWidth) return;
     ready = made;
     measure();
-    began = performance.now();
     // With motion turned down it goes straight to the end.
     if (still.matches) finish();
     else {
+      for (const seconds of next.warm ?? []) next.draw(view, ready, seconds);
+      began = performance.now();
       paint(0);
       frame = requestAnimationFrame(tick);
     }

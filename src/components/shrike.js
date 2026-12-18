@@ -1,6 +1,6 @@
 import { h, idle } from '../lib/dom.js';
 import { shrikeDisplay } from './shrike-display.js';
-import { prepare, shrikeScene } from './shrike-scenes.js';
+import { fetched, prepare, shrikeScene } from './shrike-scenes.js';
 import { shrikeSpecs } from './shrike-specs.js';
 
 // What it does, in six: what it watches, the point of it in a line or two, then how it works, from what it looks at to
@@ -103,6 +103,8 @@ function details() {
     onPlay(part) {
       marks[shown].played.style.transform = `scaleX(${part})`;
       next.classList.toggle('is-ready', part === 1);
+      // Once this one has stopped, the one after is worked out too.
+      if (part === 1 && shown < DOES.length - 1) prepare(DOES[shown + 1].sees).catch(() => {});
     },
   });
 
@@ -129,9 +131,9 @@ function details() {
     if (!to && document.activeElement === back) next.focus();
     back.disabled = !to;
     dialog.scrollTop = 0;
-    // The one after, so it's there by the time it's asked for, but not while this one's coming up.
+    // The one after's files, so they're there by the time it's asked for, but not while this one's coming up.
     clearTimeout(ahead);
-    if (!last) ahead = setTimeout(() => prepare(DOES[to + 1].sees).catch(() => {}), 900);
+    if (!last) ahead = setTimeout(() => fetched(DOES[to + 1].sees).catch(() => {}), 900);
     return scene.show(DOES[to].sees);
   }
   const close = () => turn(() => dialog.close());
