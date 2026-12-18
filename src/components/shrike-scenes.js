@@ -109,35 +109,6 @@ function toned(image, colour, [black, white] = [10, 165], most = 240) {
   return canvas;
 }
 
-// The top square of a `toned` sheet, coming on a part at a time: where the grey picture is lightest first, the darkest
-// last. Gives what draws it when some share of it is on.
-function rising(grey, sheet, size) {
-  const lights = h('canvas', { width: size, height: size }).getContext('2d', { willReadFrequently: true });
-  lights.drawImage(grey, 0, 0);
-  const light = lights.getImageData(0, 0, size, size).data;
-  const canvas = h('canvas', { width: size, height: size });
-  const pen = canvas.getContext('2d', { willReadFrequently: true });
-  pen.drawImage(sheet, 0, 0);
-  const dots = pen.getImageData(0, 0, size, size);
-  const full = Uint8Array.from({ length: size * size }, (_, at) => dots.data[at * 4 + 3]);
-  // How far down the order each dot is, from 0 (lightest) to 1.
-  const order = [...full.keys()].sort((one, other) => light[other * 4] - light[one * 4]);
-  const turn = new Float32Array(size * size);
-  order.forEach((at, place) => { turn[at] = place / order.length; });
-  const SOFT = 0.12;
-  let shown = -1;
-  return (share) => {
-    const now = Math.round(clamp(share) * 240) / 240;
-    if (now !== shown) {
-      shown = now;
-      const reach = now * (1 + SOFT);
-      for (let at = 0; at < full.length; at += 1) dots.data[at * 4 + 3] = full[at] * clamp((reach - turn[at]) / SOFT);
-      pen.putImageData(dots, 0, 0);
-    }
-    return canvas;
-  };
-}
-
 // Gets a scene's pictures in and worked out, once, so it's there the moment it's shown.
 const prepared = new Map();
 export function prepare(name) {
@@ -169,51 +140,72 @@ function inside(scanned, { image, cut }, across) {
 }
 
 const SCENES = {
-  // A forest lights up in infrared, where living trees glow: the greenest ground first, bare ground never. A year on
+  // How the infrared picture is made. The photo comes apart into two of the bands the satellite records, red and
+  // near-infrared, which are near enough opposites; one taken from the other leaves living trees glowing. A year on
   // the glow has faded in places; the plan that's allowed goes over it, and the dark patches outside are the question.
   Forests: {
-    files: ['forest-before.webp', 'forest-green.webp', 'forest.json'],
-    lasts: 17,
+    files: ['forest-before.webp', 'forest-bands.webp', 'forest-green.webp', 'forest.json'],
+    lasts: 22,
     // What's worked out the first time it's drawn, done before it starts.
-    warm: [3, 8, 16],
-    label: 'A satellite image of a forest. It lights up in infrared, the healthiest trees first, until the whole living forest glows and only bare ground is dark. A year later the glow has faded in places. Three of the dark patches are outside the approved logging plan and under no other permit: 3 hectares.',
+    warm: [3, 9, 13, 21],
+    label: 'A satellite image of a forest comes apart into two pictures: one in red light, where trees are dark and bare ground bright, and one in near-infrared, where trees are bright. The two come together and, one subtracted from the other, living trees glow. A year later the glow has faded in places. Three of the dark patches are outside the approved logging plan and under no other permit: 3 hectares.',
     credit: 'Real images, summer 2025 and 2026. Contains modified Copernicus Sentinel data.',
-    ready: ([photo, green, { size, plan, gone, flag, ...facts }]) => {
-      const glow = toned(green, AMBER, [70, 245], 215);
-      return {
-        photo,
-        size,
-        facts,
-        glow,
-        rise: rising(green, glow, size),
-        plan: stencil(plan, size, BONE, true),
-        flag: stencil(flag, size, BONE),
-      };
-    },
-    draw(view, { photo, glow, rise, size, facts, plan, flag }, seconds) {
-      const lit = through(seconds, 1.6, 5.4);
-      const later = smooth(through(seconds, 7, 9.2));
-      const planned = through(seconds, 10, 10.8);
-      const asked = through(seconds, 12.2, 13);
+    ready: ([photo, bands, green, { size, plan, gone, flag, ...facts }]) => ({
+      photo,
+      bands,
+      size,
+      facts,
+      glow: toned(green, AMBER, [70, 245], 215),
+      plan: stencil(plan, size, BONE, true),
+      flag: stencil(flag, size, BONE),
+    }),
+    draw(view, { photo, bands, glow, size, facts, plan, flag }, seconds) {
+      const between = (from, to, share) => from.map((each, at) => each + (to[at] - each) * share);
+      const WHOLE = [0, 0, 1, 1];
+      const MIDDLE = [0.2725, 0.27, 0.455, 0.455];
+      const shown = through(seconds, 1.6, 2.2);
+      const apart = smooth(through(seconds, 1.6, 3));
+      const joined = smooth(through(seconds, 7, 8));
+      const solved = through(seconds, 7.4, 8.2);
+      const grown = smooth(through(seconds, 9.6, 10.8));
+      const later = smooth(through(seconds, 12, 14.2));
+      const planned = through(seconds, 15, 15.8);
+      const asked = through(seconds, 17.2, 18);
       view.picture(photo);
-      view.shade(smooth(lit));
-      view.picture(rise(lit));
+      view.shade(0.88 * through(seconds, 1.6, 2.4));
+      // The two bands, out of the photo and to either side, then back together.
+      const named = through(seconds, 2.8, 3.4) * (1 - through(seconds, 6.6, 7));
+      if (solved < 1) {
+        for (const [row, left, name] of [[0, 0.03, 'RED LIGHT'], [1, 0.515, 'NEAR-INFRARED']]) {
+          const at = between(between(WHOLE, [left, 0.27, 0.455, 0.455], apart), MIDDLE, joined);
+          view.picture(bands, { cut: [0, row * size, size, size], at, strong: shown * (row ? 1 - 0.5 * joined : 1) });
+          view.brackets(at, { strong: shown * apart * (1 - solved) });
+          view.label(left, 0.745, name, { strong: named });
+        }
+      }
+      // One taken from the other.
+      const answer = between(MIDDLE, WHOLE, grown);
+      view.picture(glow, { cut: [0, 0, size, size], at: answer, back: true, strong: solved });
+      if (solved && grown < 1) view.brackets(answer, { strong: solved * (1 - grown), amber: true });
+      view.label(0.2725, 0.745, 'NEAR-INFRARED MINUS RED', { strong: through(seconds, 7.8, 8.2) * (1 - through(seconds, 9.3, 9.6)) });
       view.picture(glow, { cut: [0, size, size, size], back: true, strong: later });
-      if (lit) view.gaps();
+      if (grown === 1) view.gaps();
       view.shade(0.5 * asked);
       view.marks('plan', plan, 0.9 * planned);
       view.marks('flag', flag, asked * (0.85 + 0.15 * Math.cos(seconds * 4)));
       for (const box of facts.boxes) view.brackets(box, { strong: asked });
       view.label(0.03, 0.035, later < 0.5 ? 'SUMMER 2025' : 'SUMMER 2026');
-      view.label(0.03, 0.94, `■ ${facts.hectares.toFixed(1)} HECTARES, NO PERMIT`, { strong: through(seconds, 14.2, 14.8) });
+      view.label(0.03, 0.94, `■ ${facts.hectares.toFixed(1)} HECTARES, NO PERMIT`, { strong: through(seconds, 19.2, 19.8) });
     },
     says: (seconds, { facts }) => said(seconds, [
       [0, 'A forest from space, last summer.'],
-      [1.6, 'In infrared, living trees glow. The healthiest light up first.'],
-      [7, 'A year later, the glow has faded in places. Those trees are gone.'],
-      [10, 'The outlines are where logging was approved.'],
-      [12.2, `${facts.patches} dark patches are outside them, and no other permit explains them.`],
-      [14.2, `${facts.hectares} hectares in all. Shrike asks the state about them.`],
+      [1.6, 'The satellite records each band of light on its own, including ones we can’t see.'],
+      [4, 'Leaves soak up red light and bounce back near-infrared. Bare ground doesn’t.'],
+      [7, 'Subtract one from the other, and living trees glow.'],
+      [12, 'A year later, the glow has faded in places. Those trees are gone.'],
+      [15, 'The outlines are where logging was approved.'],
+      [17.2, `${facts.patches} dark patches are outside them, and no other permit explains them.`],
+      [19.2, `${facts.hectares} hectares in all. Shrike asks the state about them.`],
     ]),
   },
 
