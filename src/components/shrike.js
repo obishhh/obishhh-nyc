@@ -167,7 +167,7 @@ function details() {
   return { button, dialog };
 }
 
-// Shrike/1's page: the bird on its branch in a black frame, its name, and the two ways in.
+// Shrike/1's page: the bird on its branch in a black frame, its name, what it's for, and the two ways in.
 export function shrike() {
   const stage = h('div', { class: 'shrike__stage', role: 'img', 'aria-label': 'A shrike on a thorny branch, drawn in letters. It looks about, hops round and shuffles along.' });
   const walk = details();
@@ -175,6 +175,7 @@ export function shrike() {
   return h('main', { class: 'shrike' },
     h('div', { class: 'shrike__frame' }, shrikeDisplay({ stage, covered: () => walk.dialog.open || specs.dialog.open }), stage),
     h('h1', { class: 'shrike__title' }, 'Shrike', h('span', { class: 'shrike__slash' }, '/'), '1'),
+    h('p', { class: 'shrike__sub' }, 'Hacktivism for birds and their habitat'),
     h('div', { class: 'shrike__ways is-centred' }, walk.button, specs.button),
     walk.dialog,
     specs.dialog,

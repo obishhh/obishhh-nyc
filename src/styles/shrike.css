@@ -84,12 +84,23 @@ ul {
 
 .shrike__slash { color: var(--orange); }
 
+/* What it's for, in a line under the name. */
+.shrike__sub {
+  margin-top: 20px;
+  color: var(--ink-dim);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .shrike__ways {
   display: flex;
   gap: 12px;
 }
 
-.shrike__ways.is-centred { margin-top: 30px; }
+.shrike__ways.is-centred { margin-top: 26px; }
 .shrike__ways.is-centred .shrike__button { min-width: 124px; }
 
 /* Four corners, like a viewfinder's, that run together into a frame when it's pointed at. */
